@@ -414,8 +414,8 @@ h1 {
 }
 
 /* Cat SVG Animations */
-.cat-body,.cat-shadow,.cat-head,.cat-torso,.cat-arm-left,.cat-arm-right,.angel-left,.angel-right,.cat-tail,.cat-ear-left,.cat-ear-right,.eyes-blink,.eyes-scan,.teardrop,.anger-mark,.happy-heart,.note-1,.note-2,.type-paw-left,.type-paw-right,.tap-tick-l,.tap-tick-r,.screen-glow,.cow-spine,.cow-head,.cow-tail { transform-box: fill-box; }
-.face-neutral,.face-happy,.face-angry,.face-sad,.laptop-prop,.treat-prop,.hint-arrow,.dance-notes,.happy-heart,.angel-arms,.cat-cow-scene,.tap-tick-l,.tap-tick-r,.screen-glow { display: none; }
+.cat-body,.cat-shadow,.cat-head,.cat-torso,.cat-arm-left,.cat-arm-right,.angel-left,.angel-right,.cat-tail,.cat-ear-left,.cat-ear-right,.eyes-blink,.eyes-scan,.teardrop,.anger-mark,.happy-heart,.note-1,.note-2,.type-paw-left,.type-paw-right,.tap-tick-l,.tap-tick-r,.screen-glow,.cow-spine,.cow-head,.cow-tail,.ct-head,.ct-arrow { transform-box: fill-box; }
+.face-neutral,.face-happy,.face-angry,.face-sad,.laptop-prop,.treat-prop,.dance-notes,.happy-heart,.angel-arms,.cat-cow-scene,.chin-tuck-scene,.wall-bg,.tap-tick-l,.tap-tick-r,.screen-glow { display: none; }
 
 .cat-stage[data-mood="neutral"] .face-neutral { display: block; }
 .cat-stage[data-mood="happy"] .face-happy { display: block; }
@@ -438,6 +438,7 @@ h1 {
 .happy-heart { transform-origin: center center; animation: floatHeart 2.2s ease-in-out infinite; }
 
 .cat-stage[data-mode="dancing"] .speech-tag,
+.cat-stage[data-mode="exercise"] .speech-tag,
 .cat-stage[data-mood="happy"] .speech-tag,
 .cat-stage[data-mood="angry"] .speech-tag,
 .cat-stage[data-mood="sad"] .speech-tag { opacity: 1; }
@@ -463,8 +464,14 @@ h1 {
 .note-1 { animation: noteDrift 1.8s ease-in-out infinite; }
 .note-2 { animation: noteDrift 1.8s ease-in-out 0.6s infinite; }
 
+.cat-stage[data-mode="exercise"][data-move="chin-tuck"] .cat-body { display: none; }
+.cat-stage[data-mode="exercise"][data-move="chin-tuck"] .chin-tuck-scene { display: block; }
+.cat-stage[data-mode="exercise"][data-move="chin-tuck"] .ct-head { transform-origin: center bottom; animation: ctRetract 3.2s cubic-bezier(0.45,0.05,0.55,0.95) infinite; }
+.cat-stage[data-mode="exercise"][data-move="chin-tuck"] .ct-arrow { animation: ctArrow 3.2s ease-in-out infinite; }
+
 .cat-stage[data-mode="exercise"][data-move="wall-angels"] .cat-arm-left,
 .cat-stage[data-mode="exercise"][data-move="wall-angels"] .cat-arm-right { display: none; }
+.cat-stage[data-mode="exercise"][data-move="wall-angels"] .wall-bg,
 .cat-stage[data-mode="exercise"][data-move="wall-angels"] .angel-arms { display: block; }
 .cat-stage[data-mode="exercise"][data-move="wall-angels"] .angel-left { transform-origin: right bottom; animation: wallAngelL 3.2s ease-in-out infinite; }
 .cat-stage[data-mode="exercise"][data-move="wall-angels"] .angel-right { transform-origin: left bottom; animation: wallAngelR 3.2s ease-in-out infinite; }
@@ -490,6 +497,8 @@ h1 {
 @keyframes danceArmL { 0%,100%{transform:rotate(24deg)} 50%{transform:rotate(102deg)} }
 @keyframes danceArmR { 0%,100%{transform:rotate(-102deg)} 50%{transform:rotate(-24deg)} }
 @keyframes noteDrift { 0%,100%{transform:translateY(2px);opacity:.45} 50%{transform:translateY(-6px);opacity:1} }
+@keyframes ctRetract { 0%,100%{transform:translateX(-6px)} 40%,68%{transform:translateX(5px)} }
+@keyframes ctArrow { 0%,100%{opacity:.35;transform:translateX(-2px)} 40%,68%{opacity:1;transform:translateX(3px)} }
 @keyframes wallAngelL { 0%,100%{transform:translateY(3px) rotate(-4deg)} 45%,60%{transform:translateY(-13px) rotate(14deg) scaleY(1.12)} }
 @keyframes wallAngelR { 0%,100%{transform:translateY(3px) rotate(4deg)} 45%,60%{transform:translateY(-13px) rotate(-14deg) scaleY(1.12)} }
 @keyframes cowArch { 0%,100%{transform:scaleY(1)} 42%{transform:scaleY(1.16) translateY(-4px)} 78%{transform:scaleY(.88) translateY(3px)} }
