@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pawsture — Stretch to feed your desk cat</title>
+  <meta name="description" content="A tiny animated desk cat for macOS and Chrome that works alongside you, meows and dances for 30-second posture breaks, and gets fed when you stretch.">
+  <link rel="icon" type="image/png" href="/assets/cat-face.png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="nav-wrap">
+    <nav class="nav" aria-label="Primary">
+      <a class="brand" href="#">
+        <img src="/assets/cat-face.png" alt="Pawsture cat icon" width="30" height="30" fetchpriority="high">
+        <span>Pawsture</span>
+      </a>
+      <div class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#install">Install</a>
+        <a href="https://github.com/noahlimjj/pawsture-chrome-extension" target="_blank" rel="noreferrer">GitHub</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">Free · 100% Local · macOS &amp; Chrome</span>
+        <h1>Stretch to feed your desk cat.</h1>
+        <p class="lead">
+          A tiny minimalist cat that types on a laptop in the corner of your screen, meows and dances when it’s time for a 30-second posture reset, and pouts if you skip.
+        </p>
+
+        <div class="cta-row">
+          <a class="btn btn-primary" href="/downloads/Pawsture-Mac.zip" download>
+            Download for Mac
+            <span class="sub-tag">Apple Silicon · 500 KB</span>
+          </a>
+          <a class="btn btn-soft" href="/downloads/Pawsture-Chrome-Extension.zip" download>
+            Chrome Extension
+            <span class="sub-tag">Mac / Win / Linux · 160 KB</span>
+          </a>
+        </div>
+
+        <p class="trust-line">No account, no tracking, no Electron bloat — just a 79 KB native Mac app &amp; lightweight Chrome extension.</p>
+      </div>
+
+      <!-- LIVE INTERACTIVE CAT DEMO -->
+      <div class="demo-shell" aria-label="Interactive Pawsture demo">
+        <div class="demo-card" id="demoCard">
+          <div class="demo-top">
+            <span class="demo-brand">
+              <span class="dot on" id="demoDot"></span>
+              <span id="demoStatus">Working · every 20m</span>
+            </span>
+            <span class="demo-badge">Try me!</span>
+          </div>
+
+          <div class="cat-stage" id="catStage" data-mode="working" data-mood="neutral" data-move="chin-tuck">
+            <span class="speech-tag" id="speechTag">mew~</span>
+            <svg viewBox="0 0 132 112" class="cat-svg" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Animated Pawsture cat">
+              <ellipse class="cat-shadow" cx="66" cy="100" rx="36" ry="4.5" fill="#eee2e0"/>
+              <g class="dance-notes">
+                <path class="note-1" d="M20 36 V25 L27 23 V33" stroke="#b88b8b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle class="note-1" cx="18" cy="36" r="2.2" fill="#b88b8b"/>
+                <circle class="note-1" cx="25" cy="33" r="2.2" fill="#b88b8b"/>
+                <path class="note-2" d="M108 32 V23 L114 21" stroke="#b88b8b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle class="note-2" cx="106" cy="32" r="2.2" fill="#b88b8b"/>
+              </g>
+              <g class="happy-heart">
+                <path d="M100 28 C100 25.5 97.5 24 95.8 25.8 C94.2 24 91.6 25.5 91.6 28 C91.6 31.2 95.8 33.8 95.8 33.8 C95.8 33.8 100 31.2 100 28 Z" fill="#e59c9c"/>
+              </g>
+              <g class="hint-arrow">
+                <line x1="66" y1="12" x2="66" y2="96" stroke="#e4d2d0" stroke-width="1.6" stroke-dasharray="3 3"/>
+                <path d="M22 43 H34 M27 39 L21 43 L27 47" stroke="#b88b8b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+              <g class="cat-cow-scene">
+                <path d="M84 74 L86 94 C86 96 89 96 92 95" stroke="#231f20" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M92 73 L95 94 C95 96 98 96 100 95" stroke="#231f20" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                <path class="cow-tail" d="M94 60 C106 52 108 32 97 26 C90 23 84 29 86 35" stroke="#231f20" stroke-width="3" stroke-linecap="round"/>
+                <g class="cow-spine">
+                  <path d="M39 76 C47 64 58 54 74 54 C88 54 96 63 95 75 C94 83 84 85 75 84 C64 83 54 88 42 89 Z" fill="#ffffff" stroke="#231f20" stroke-width="2.8" stroke-linejoin="round"/>
+                  <path d="M68 55 L66 63 M75 55 L73 63" stroke="#b88b8b" stroke-width="2.6" stroke-linecap="round"/>
+                </g>
+                <path d="M44 82 L22 93 C19 94 19 96 23 96 L46 92" fill="#ffffff" stroke="#231f20" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <g class="cow-head">
+                  <path d="M35 61 L33 48 L44 55 Z" fill="#ffffff" stroke="#231f20" stroke-width="2.6" stroke-linejoin="round"/>
+                  <path d="M46 57 L53 47 L56 59 Z" fill="#ffffff" stroke="#231f20" stroke-width="2.6" stroke-linejoin="round"/>
+                  <ellipse cx="42" cy="69" rx="14.5" ry="12" fill="#ffffff" stroke="#231f20" stroke-width="2.8"/>
+                  <path d="M39 58 L40 62 M43 57.5 L43 62" stroke="#b88b8b" stroke-width="2" stroke-linecap="round"/>
+                  <circle cx="36.5" cy="68.5" r="2" fill="#231f20"/>
+                  <circle cx="46.5" cy="69.5" r="2" fill="#231f20"/>
+                  <path d="M40 72.5 Q41.5 74.2 43 72.5 Z" fill="#231f20"/>
+                  <path d="M38.5 74.8 Q41.5 77.2 44.5 74.8" stroke="#231f20" stroke-width="1.9" stroke-linecap="round" fill="none"/>
+                  <path d="M29 70 L22 68.5 M29 73 L22 74" stroke="#231f20" stroke-width="1.6" stroke-linecap="round"/>
+                </g>
+              </g>
+              <g class="cat-body">
+                <path class="cat-tail" d="M82 82 C97 80 103 65 97 53" stroke="#231f20" stroke-width="3" stroke-linecap="round"/>
+                <g class="cat-torso">
+                  <path d="M49 62 C49 54 56 52 66 52 C76 52 83 54 83 62 L85 90 C85 94 81 96 76 96 L56 96 C51 96 47 94 47 90 Z" fill="#ffffff" stroke="#231f20" stroke-width="2.8" stroke-linejoin="round"/>
+                  <path d="M61 64 Q66 67 71 64" stroke="#b88b8b" stroke-width="2" stroke-linecap="round"/>
+                </g>
+                <g class="cat-arm-left">
+                  <path d="M51 62 C41 63 35 69 38 76" stroke="#231f20" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="38" cy="77" r="3.6" fill="#ffffff" stroke="#231f20" stroke-width="2.4"/>
+                </g>
+                <g class="cat-arm-right">
+                  <path d="M81 62 C91 63 97 69 94 76" stroke="#231f20" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="94" cy="77" r="3.6" fill="#ffffff" stroke="#231f20" stroke-width="2.4"/>
+                </g>
+                <g class="angel-arms">
+                  <g class="angel-left">
+                    <path d="M50 61 L35 61 L33 44" stroke="#231f20" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="33" cy="43" r="3.5" fill="#ffffff" stroke="#231f20" stroke-width="2.4"/>
+                  </g>
+                  <g class="angel-right">
+                    <path d="M82 61 L97 61 L99 44" stroke="#231f20" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="99" cy="43" r="3.5" fill="#ffffff" stroke="#231f20" stroke-width="2.4"/>
+                  </g>
+                </g>
+                <g class="cat-head">
+                  <g class="cat-ear-left">
+                    <path d="M50 37 L46 19 L60 28 Z" fill="#ffffff" stroke="#231f20" stroke-width="2.8" stroke-linejoin="round"/>
+                    <path d="M50.5 33 L49 24.5 L56.5 29.5 Z" fill="#cfa7a7"/>
+                  </g>
+                  <g class="cat-ear-right">
+                    <path d="M82 37 L86 19 L72 28 Z" fill="#ffffff" stroke="#231f20" stroke-width="2.8" stroke-linejoin="round"/>
+                    <path d="M81.5 33 L83 24.5 L75.5 29.5 Z" fill="#cfa7a7"/>
+                  </g>
+                  <ellipse cx="66" cy="42" rx="19.5" ry="16" fill="#ffffff" stroke="#231f20" stroke-width="2.8"/>
+                  <path d="M62 27.5 L63 31.5 M66 26.5 L66 31.5 M70 27.5 L69 31.5" stroke="#b88b8b" stroke-width="2.2" stroke-linecap="round"/>
+                  <path d="M48 43 L40 41.5 M48 46.5 L40 47.5" stroke="#231f20" stroke-width="1.8" stroke-linecap="round"/>
+                  <path d="M84 43 L92 41.5 M84 46.5 L92 47.5" stroke="#231f20" stroke-width="1.8" stroke-linecap="round"/>
+                  <g class="face-neutral">
+                    <g class="eyes-blink">
+                      <g class="eyes-scan">
+                        <ellipse cx="59" cy="41.5" rx="2.2" ry="2.8" fill="#231f20"/>
+                        <ellipse cx="73" cy="41.5" rx="2.2" ry="2.8" fill="#231f20"/>
+                        <circle cx="58.3" cy="40.4" r="0.7" fill="#ffffff"/>
+                        <circle cx="72.3" cy="40.4" r="0.7" fill="#ffffff"/>
+                      </g>
+                    </g>
+                    <path d="M64.5 45.2 Q66 47.2 67.5 45.2 Q66 44.2 64.5 45.2 Z" fill="#231f20"/>
+                    <path d="M63 47.8 Q66 50.2 69 47.8" stroke="#231f20" stroke-width="2" stroke-linecap="round" fill="none"/>
+                  </g>
+                  <g class="face-happy">
+                    <path d="M55.5 42 Q59 37.2 62.5 42" stroke="#231f20" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+                    <path d="M69.5 42 Q73 37.2 76.5 42" stroke="#231f20" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+                    <ellipse cx="53.5" cy="45.5" rx="3.6" ry="2" fill="#f0b6b6"/>
+                    <ellipse cx="78.5" cy="45.5" rx="3.6" ry="2" fill="#f0b6b6"/>
+                    <path d="M64.5 45 Q66 47 67.5 45 Q66 44 64.5 45 Z" fill="#231f20"/>
+                    <path d="M61.5 47.2 Q66 52 70.5 47.2" stroke="#231f20" stroke-width="2.1" stroke-linecap="round" fill="none"/>
+                  </g>
+                  <g class="face-angry">
+                    <path d="M55 37.5 L62 40.2" stroke="#231f20" stroke-width="2.2" stroke-linecap="round"/>
+                    <path d="M77 37.5 L70 40.2" stroke="#231f20" stroke-width="2.2" stroke-linecap="round"/>
+                    <ellipse cx="59" cy="42.5" rx="2.1" ry="2.2" fill="#231f20"/>
+                    <ellipse cx="73" cy="42.5" rx="2.1" ry="2.2" fill="#231f20"/>
+                    <path d="M64.5 45.2 Q66 47 67.5 45.2 Z" fill="#231f20"/>
+                    <path d="M62.5 49.2 Q66 46.5 69.5 49.2" stroke="#231f20" stroke-width="2" stroke-linecap="round" fill="none"/>
+                    <g class="anger-mark">
+                      <path d="M85 28 L89 32 M89 28 L85 32" stroke="#c96b6b" stroke-width="2" stroke-linecap="round"/>
+                    </g>
+                  </g>
+                  <g class="face-sad">
+                    <path d="M55 40 L61.5 38" stroke="#231f20" stroke-width="1.9" stroke-linecap="round"/>
+                    <path d="M77 40 L70.5 38" stroke="#231f20" stroke-width="1.9" stroke-linecap="round"/>
+                    <ellipse cx="59" cy="42.5" rx="2.2" ry="2.7" fill="#231f20"/>
+                    <ellipse cx="73" cy="42.5" rx="2.2" ry="2.7" fill="#231f20"/>
+                    <circle cx="58.3" cy="41.4" r="0.85" fill="#ffffff"/>
+                    <circle cx="72.3" cy="41.4" r="0.85" fill="#ffffff"/>
+                    <path class="teardrop" d="M76 46.5 C77.6 48.8 77.6 50.8 76 50.8 C74.4 50.8 74.4 48.8 76 46.5 Z" fill="#8fbce6"/>
+                    <path d="M63 49.2 Q66 46.8 69 49.2" stroke="#231f20" stroke-width="2" stroke-linecap="round" fill="none"/>
+                  </g>
+                </g>
+              </g>
+              <g class="laptop-prop">
+                <ellipse class="screen-glow" cx="66" cy="70" rx="22" ry="9" fill="#f7e6e4"/>
+                <path d="M36 96 L96 96 L91 89 L41 89 Z" fill="#e8dedd" stroke="#231f20" stroke-width="2.2" stroke-linejoin="round"/>
+                <rect x="48" y="73" width="36" height="22" rx="3.5" fill="#ffffff" stroke="#231f20" stroke-width="2.4"/>
+                <circle cx="66" cy="84" r="2.4" fill="#b88b8b"/>
+                <circle cx="62.5" cy="81" r="1.1" fill="#b88b8b"/>
+                <circle cx="66" cy="79.8" r="1.1" fill="#b88b8b"/>
+                <circle cx="69.5" cy="81" r="1.1" fill="#b88b8b"/>
+                <g class="type-paw-left">
+                  <ellipse cx="44" cy="87" rx="5.2" ry="3.8" fill="#ffffff" stroke="#231f20" stroke-width="2.2"/>
+                  <path class="tap-tick-l" d="M37 80 L34 77 M40 78 L39 74" stroke="#b88b8b" stroke-width="1.8" stroke-linecap="round"/>
+                </g>
+                <g class="type-paw-right">
+                  <ellipse cx="88" cy="87" rx="5.2" ry="3.8" fill="#ffffff" stroke="#231f20" stroke-width="2.2"/>
+                  <path class="tap-tick-r" d="M95 80 L98 77 M92 78 L93 74" stroke="#b88b8b" stroke-width="1.8" stroke-linecap="round"/>
+                </g>
+              </g>
+              <g class="treat-prop">
+                <path d="M98 95 L117 95 L114 88 L101 88 Z" fill="#f5ebeb" stroke="#231f20" stroke-width="2.1" stroke-linejoin="round"/>
+                <ellipse cx="107.5" cy="86.5" rx="4.5" ry="2.4" fill="#d99696" stroke="#231f20" stroke-width="1.6"/>
+                <path d="M112 86.5 L115.5 84.2 L115.5 88.8 Z" fill="#d99696" stroke="#231f20" stroke-width="1.4" stroke-linejoin="round"/>
+              </g>
+            </svg>
+          </div>
+
+          <p class="demo-caption" id="demoCaption">Typing away beside you while you focus.</p>
+
+          <div class="demo-controls" id="demoControls">
+            <button class="d-chip active" type="button" data-demo="working">Working</button>
+            <button class="d-chip" type="button" data-demo="dance">Meow &amp; Dance</button>
+            <button class="d-chip" type="button" data-demo="wall-angels">Wall Angels</button>
+            <button class="d-chip" type="button" data-demo="cat-cow">Cat-Cow</button>
+            <button class="d-chip" type="button" data-demo="happy">Feed (Happy)</button>
+            <button class="d-chip" type="button" data-demo="angry">Skip (Angry)</button>
+            <button class="d-chip" type="button" data-demo="sad">Skip ×2 (Sad)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="section" id="features">
+      <div class="grid-3">
+        <article class="f-card">
+          <span class="f-num">01</span>
+          <h2>Always on, never in the way</h2>
+          <p>Floats quietly at 98px in the top-right corner of your Mac across every app — or sits at 86px on the right edge of Chrome.</p>
+        </article>
+        <article class="f-card">
+          <span class="f-num">02</span>
+          <h2>30-second posture resets</h2>
+          <p>Simple desk exercises with clear rep counts: Chin Tucks, bent-elbow Wall Angels, Cat-Cow, Shoulder Rolls, Chest Opener, and Neck Tilts.</p>
+        </article>
+        <article class="f-card">
+          <span class="f-num">03</span>
+          <h2>Feed to smile, skip to pout</h2>
+          <p>Every stretch feeds your cat a fish treat so he smiles happily. Skip breaks and he gets grumpy, then sad and hungry.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- INSTALL GUIDE -->
+    <section class="section" id="install">
+      <div class="install-box">
+        <div class="install-head">
+          <h2>Quick install</h2>
+          <div class="pill-tabs" role="tablist">
+            <button class="p-tab active" id="tabMac" type="button" role="tab" aria-selected="true">macOS App</button>
+            <button class="p-tab" id="tabChrome" type="button" role="tab" aria-selected="false">Chrome Extension</button>
+          </div>
+        </div>
+
+        <ol class="steps" id="stepsMac">
+          <li>Download <a href="/downloads/Pawsture-Mac.zip" download>Pawsture-Mac.zip</a> and double-click to unzip.</li>
+          <li>Drag <strong>Pawsture.app</strong> into your <strong>Applications</strong> folder.</li>
+          <li>First time opening: <strong>Right-click → Open</strong> (or <em>System Settings → Privacy &amp; Security → Open Anyway</em>) because it’s an indie app without an Apple Developer cert.</li>
+        </ol>
+
+        <ol class="steps" id="stepsChrome" hidden>
+          <li>Download <a href="/downloads/Pawsture-Chrome-Extension.zip" download>Pawsture-Chrome-Extension.zip</a> and unzip it.</li>
+          <li>Open <code>chrome://extensions</code> in Google Chrome and turn on <strong>Developer mode</strong> (top right).</li>
+          <li>Click <strong>Load unpacked</strong>, select the extracted folder, and refresh any open tab.</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Pawsture · 100% local &amp; private · <a href="https://github.com/noahlimjj/pawsture-chrome-extension" target="_blank" rel="noreferrer">Source on GitHub</a></p>
+  </footer>
+
+  <script>
+    const stage = document.getElementById('catStage');
+    const tag = document.getElementById('speechTag');
+    const status = document.getElementById('demoStatus');
+    const dot = document.getElementById('demoDot');
+    const caption = document.getElementById('demoCaption');
+    const card = document.getElementById('demoCard');
+
+    function playMeow() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = ctx.currentTime;
+        const o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
+        o1.type = 'triangle'; o2.type = 'sawtooth';
+        [o1, o2].forEach(o => {
+          o.frequency.setValueAtTime(480, now);
+          o.frequency.exponentialRampToValueAtTime(760, now + 0.13);
+          o.frequency.exponentialRampToValueAtTime(640, now + 0.27);
+          o.frequency.exponentialRampToValueAtTime(420, now + 0.44);
+        });
+        const f = ctx.createBiquadFilter();
+        f.type = 'bandpass'; f.Q.value = 2.6;
+        f.frequency.setValueAtTime(1100, now);
+        f.frequency.exponentialRampToValueAtTime(2200, now + 0.14);
+        f.frequency.exponentialRampToValueAtTime(950, now + 0.44);
+        const m1 = ctx.createGain(), m2 = ctx.createGain(), env = ctx.createGain();
+        m1.gain.value = 0.75; m2.gain.value = 0.25;
+        env.gain.setValueAtTime(0.001, now);
+        env.gain.linearRampToValueAtTime(0.18, now + 0.06);
+        env.gain.setValueAtTime(0.16, now + 0.24);
+        env.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+        o1.connect(m1); o2.connect(m2); m1.connect(f); m2.connect(f); f.connect(env); env.connect(ctx.destination);
+        o1.start(now); o2.start(now); o1.stop(now + 0.48); o2.stop(now + 0.48);
+      } catch {}
+    }
+
+    const DEMOS = {
+      working: { mode: 'working', mood: 'neutral', move: 'chin-tuck', tag: '', dot: 'on', status: 'Working · every 20m', text: 'Typing away beside you while you focus.', due: false },
+      dance: { mode: 'dancing', mood: 'neutral', move: 'chin-tuck', tag: 'mew~', dot: 'due', status: 'Break time · 10 slow reps', text: 'Meows and hops when it’s time to move!', due: true, sound: true },
+      'wall-angels': { mode: 'exercise', mood: 'neutral', move: 'wall-angels', tag: '', dot: 'due', status: 'Wall Angels · 8 slow reps', text: 'Guided 30s W → Y wall angel animation.', due: true },
+      'cat-cow': { mode: 'exercise', mood: 'neutral', move: 'cat-cow', tag: '', dot: 'due', status: 'Seated Cat-Cow · 6 reps', text: 'Side-profile cat arching & stretching with you.', due: true },
+      happy: { mode: 'working', mood: 'happy', move: 'chin-tuck', tag: 'yum~', dot: 'on', status: 'Fed · Mood: Happy', text: 'Happy, smiling, and full of fish treats!', due: false },
+      angry: { mode: 'working', mood: 'angry', move: 'chin-tuck', tag: 'hmph!', dot: 'on', status: 'Skipped · Mood: Angry', text: 'Grumpy because you skipped his treat.', due: false },
+      sad: { mode: 'working', mood: 'sad', move: 'chin-tuck', tag: 'hungry...', dot: 'on', status: 'Skipped ×2 · Mood: Sad', text: 'Sad & hungry… do a quick 30s reset to cheer him up.', due: false }
+    };
+
+    document.getElementById('demoControls').addEventListener('click', (e) => {
+      const btn = e.target.closest('.d-chip');
+      if (!btn) return;
+      const cfg = DEMOS[btn.dataset.demo];
+      if (!cfg) return;
+      document.querySelectorAll('.d-chip').forEach(b => b.classList.toggle('active', b === btn));
+      stage.dataset.mode = cfg.mode;
+      stage.dataset.mood = cfg.mood;
+      stage.dataset.move = cfg.move;
+      tag.textContent = cfg.tag;
+      dot.className = 'dot ' + cfg.dot;
+      status.textContent = cfg.status;
+      caption.textContent = cfg.text;
+      card.classList.toggle('is-due', cfg.due);
+      if (cfg.sound) playMeow();
+    });
+
+    const tabMac = document.getElementById('tabMac');
+    const tabChrome = document.getElementById('tabChrome');
+    const stepsMac = document.getElementById('stepsMac');
+    const stepsChrome = document.getElementById('stepsChrome');
+
+    tabMac.addEventListener('click', () => {
+      tabMac.classList.add('active'); tabMac.setAttribute('aria-selected', 'true');
+      tabChrome.classList.remove('active'); tabChrome.setAttribute('aria-selected', 'false');
+      stepsMac.hidden = false; stepsChrome.hidden = true;
+    });
+    tabChrome.addEventListener('click', () => {
+      tabChrome.classList.add('active'); tabChrome.setAttribute('aria-selected', 'true');
+      tabMac.classList.remove('active'); tabMac.setAttribute('aria-selected', 'false');
+      stepsChrome.hidden = false; stepsMac.hidden = true;
+    });
+  </script>
+</body>
+</html>
