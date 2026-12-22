@@ -242,6 +242,7 @@
       line-height: 1.45;
     }
     .status a { color: var(--ink); font-weight: 900; }
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
@@ -506,6 +507,11 @@
             return;
           }
           await loadDriveFolders();
+        },
+        error_callback: (err) => {
+          $('quickStatus').textContent = err && err.type === 'popup_failed_to_open'
+            ? 'Popup blocked by browser — allow pop-ups for this site and click Connect Google Drive again.'
+            : 'Google Drive sign-in was closed or failed. Click Connect Google Drive to try again.';
         }
       });
       tc.requestAccessToken({ prompt: 'consent' });
@@ -645,8 +651,10 @@
       $('quickStatus').textContent = `Downloaded ${title}.doc ✓`;
     });
 
+    // Do NOT auto-open popup inside setTimeout (browsers block non-user-gesture popups!).
+    // Instead prompt the user to click the button directly.
     if (window.location.hash.includes('connect=1')) {
-      window.addEventListener('load', () => setTimeout(() => $('connectDriveBtn').click(), 500));
+      $('quickStatus').textContent = 'Click "Connect Google Drive" above to sign in.';
     }
   </script>
 </body>
