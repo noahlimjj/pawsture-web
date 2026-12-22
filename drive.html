@@ -51,8 +51,8 @@
       <div class="editor" id="docBody" contenteditable="true"></div>
 
       <div class="row">
-        <button class="btn btn-primary" id="connectDriveBtn" type="button" style="padding:11px 18px;font-size:14px;" hidden>Connect Google Drive &amp; Choose Folder</button>
-        <button class="btn btn-primary" id="copyDocsBtn" type="button" style="padding:11px 18px;font-size:14px;">Copy formatted &amp; open Google Docs</button>
+        <button class="btn btn-primary" id="connectDriveBtn" type="button" style="padding:11px 18px;font-size:14px;">Connect Google Drive &amp; Choose Folder</button>
+        <button class="btn btn-soft" id="copyDocsBtn" type="button" style="padding:11px 18px;font-size:14px;">Copy formatted &amp; open Google Docs</button>
         <button class="btn btn-soft" id="downloadDocBtn" type="button" style="padding:11px 16px;font-size:14px;">Download .doc</button>
       </div>
 
@@ -69,7 +69,7 @@
   <script>
     const $ = (id) => document.getElementById(id);
     const FOLDER_KEY = 'pawsture_gdrive_folder_id';
-    let appClientId = '';
+    let appClientId = '787012926235-631vgc2ha1nb77ieu2vl16irjsq4berc.apps.googleusercontent.com';
     let accessToken = '';
 
     try {
@@ -115,17 +115,10 @@
       }
     });
 
-    // Check if the site owner configured GOOGLE_CLIENT_ID in Vercel env vars -> enables 1-click Sign in with Google Drive!
-    fetch('/api/drive-config').then(r => r.json()).then(cfg => {
-      if (cfg && cfg.configured && cfg.clientId) {
-        appClientId = cfg.clientId;
-        $('connectDriveBtn').hidden = false;
-        $('copyDocsBtn').className = 'btn btn-soft';
-        if (window.location.hash.includes('connect=1')) {
-          setTimeout(() => $('connectDriveBtn').click(), 450);
-        }
-      }
-    }).catch(() => {});
+    // Auto-trigger Google Drive access prompt if opened from Choose folder -> Google Drive
+    if (window.location.hash.includes('connect=1')) {
+      window.addEventListener('load', () => setTimeout(() => $('connectDriveBtn').click(), 500));
+    }
 
     async function loadDriveFolders() {
       $('quickStatus').textContent = 'Loading your Google Drive folders...';
