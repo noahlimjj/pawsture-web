@@ -499,6 +499,12 @@
         callback: async (resp) => {
           if (resp.error) { $('quickStatus').textContent = 'Google Drive sign-in cancelled.'; return; }
           accessToken = resp.access_token;
+          if (window.location.hash.includes('app=1')) {
+            $('quickStatus').textContent = 'Connected! Returning to Pawsture app...';
+            window.location.href = `pawsture://drive?token=${encodeURIComponent(accessToken)}`;
+            setTimeout(() => { window.close(); }, 1200);
+            return;
+          }
           await loadDriveFolders();
         }
       });
