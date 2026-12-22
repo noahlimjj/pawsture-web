@@ -196,7 +196,35 @@
       const title = $('docTitle').value.trim() || 'Study Notes';
       const folderId = $('folderSelect').value || 'root';
       const htmlContent = `<!doctype html><html><head><meta charset="utf-8"></head><body>${$('docBody').innerHTML}</body></html>`;
-      $('quickStatus').textContent = 'Saving Google Doc to your folder...';
+
+      $('quickStatus').textContent = 'Checking folder for existing doc...';
+      const safeQTitle = title.replace(/'/g, "\\'");
+      const findQ = encodeURIComponent(`name='${safeQTitle}' and '${folderId}' in parents and mimeType='application/vnd.google-apps.document' and trashed=false`);
+      let existingId = '';
+      try {
+        const fr = await fetch(`https://www.googleapis.com/drive/v3/files?q=${findQ}&fields=files(id,webViewLink)&pageSize=1`, {
+          headers: { Authorization: `Bearer ${accessToken}` }
+        });
+        const fdata = await fr.json();
+        if (fdata.files && fdata.files[0]) existingId = fdata.files[0].id;
+      } catch {}
+
+      let res;
+      if (existingId) {
+        $('quickStatus').textContent = `Updating "${title}" in Google Drive...`;
+        const r = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${existingId}?uploadType=media&fields=id,webViewLink`, {
+          method: 'PATCH',
+          headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'text/html; charset=UTF-8' },
+          body: htmlContent
+        });
+        res = await r.json();
+        if (res.id) {
+          $('quickStatus').innerHTML = `Updated existing "${title}"! <a href="${res.webViewLink || `https://docs.google.com/document/d/${res.id}/edit`}" target="_blank" rel="noreferrer">Open Google Doc ↗</a>`;
+          return;
+        }
+      }
+
+      $('quickStatus').textContent = `Saving "${title}" to Google Drive...`;
       const boundary = 'pawsture_boundary_9912';
       const body =
         `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: title, mimeType: 'application/vnd.google-apps.document', parents: [folderId] })}\r\n` +
@@ -206,9 +234,9 @@
         headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': `multipart/related; boundary=${boundary}` },
         body
       });
-      const res = await r.json();
+      res = await r.json();
       if (res.id) {
-        $('quickStatus').innerHTML = `Saved to Google Drive! <a href="${res.webViewLink || `https://docs.google.com/document/d/${res.id}/edit`}" target="_blank" rel="noreferrer">Open Google Doc ↗</a>`;
+        $('quickStatus').innerHTML = `Created "${title}" in Google Drive! <a href="${res.webViewLink || `https://docs.google.com/document/d/${res.id}/edit`}" target="_blank" rel="noreferrer">Open Google Doc ↗</a>`;
       } else {
         $('quickStatus').textContent = `Upload failed: ${res.error?.message || 'Try again'}`;
       }
