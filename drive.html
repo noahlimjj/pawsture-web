@@ -60,7 +60,8 @@
         <select class="fb-select folder-select" id="folderSelect" aria-label="Choose Google Drive folder">
           <option value="root">My Drive (root)</option>
         </select>
-        <button class="btn btn-primary" id="uploadDriveBtn" type="button" style="padding:10px 16px;font-size:13.5px;">Save Google Doc to Folder</button>
+        <button class="btn btn-soft" id="newFolderBtn" type="button" style="padding:10px 13px;font-size:13px;">+ New Folder</button>
+        <button class="btn btn-primary" id="uploadDriveBtn" type="button" style="padding:10px 16px;font-size:13.5px;">Save Google Doc</button>
       </div>
       <div class="status" id="quickStatus"></div>
     </section>
@@ -144,7 +145,7 @@
       if (!appClientId || !window.google?.accounts?.oauth2) return;
       const tc = google.accounts.oauth2.initTokenClient({
         client_id: appClientId,
-        scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.metadata.readonly',
+        scope: 'https://www.googleapis.com/auth/drive.file',
         callback: async (resp) => {
           if (resp.error) { $('quickStatus').textContent = `Google Drive sign-in cancelled.`; return; }
           accessToken = resp.access_token;
@@ -152,6 +153,24 @@
         }
       });
       tc.requestAccessToken({ prompt: 'consent' });
+    });
+
+    $('newFolderBtn').addEventListener('click', async () => {
+      if (!accessToken) return;
+      const name = prompt('New Google Drive folder name:', 'Pawsture Notes');
+      if (!name || !name.trim()) return;
+      $('quickStatus').textContent = `Creating "${name.trim()}" in Google Drive...`;
+      const r = await fetch('https://www.googleapis.com/drive/v3/files?fields=id,name', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name.trim(), mimeType: 'application/vnd.google-apps.folder' })
+      });
+      const f = await r.json();
+      if (f.id) {
+        localStorage.setItem(FOLDER_KEY, f.id);
+        await loadDriveFolders();
+        $('quickStatus').textContent = `Created & selected folder "${f.name}" ✓`;
+      }
     });
 
     $('folderSelect').addEventListener('change', (e) => localStorage.setItem(FOLDER_KEY, e.target.value));
