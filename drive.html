@@ -121,6 +121,9 @@
         appClientId = cfg.clientId;
         $('connectDriveBtn').hidden = false;
         $('copyDocsBtn').className = 'btn btn-soft';
+        if (window.location.hash.includes('connect=1')) {
+          setTimeout(() => $('connectDriveBtn').click(), 450);
+        }
       }
     }).catch(() => {});
 
