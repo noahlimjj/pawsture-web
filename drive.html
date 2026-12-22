@@ -591,15 +591,37 @@
       }
 
       if (existingId) {
-        $('quickStatus').textContent = `Updating "${title}"...`;
+        $('quickStatus').textContent = `Syncing "${title}" with Google Drive...`;
+        let mergedHtml = htmlContent;
+        let actionWord = 'Updated';
+        try {
+          const er = await fetch(`https://www.googleapis.com/drive/v3/files/${existingId}/export?mimeType=text/html`, {
+            headers: driveHeaders()
+          });
+          if (er.ok) {
+            const oldDoc = await er.text();
+            const bm = oldDoc.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+            const oldBody = bm ? bm[1].trim() : '';
+            const tmpOld = document.createElement('div'); tmpOld.innerHTML = oldBody;
+            const tmpNew = document.createElement('div'); tmpNew.innerHTML = $('docBody').innerHTML;
+            const oldNorm = (tmpOld.innerText || '').replace(/\s+/g, ' ').trim();
+            const newNorm = (tmpNew.innerText || '').replace(/\s+/g, ' ').trim();
+            if (oldNorm && newNorm && !newNorm.includes(oldNorm.slice(0, Math.min(40, oldNorm.length)))) {
+              const stamp = new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+              mergedHtml = `<!doctype html><html><head><meta charset="utf-8"></head><body>${oldBody}<hr><p style="color:#8a7b7b;font-size:10pt;"><i>Added ${stamp}</i></p>${$('docBody').innerHTML}</body></html>`;
+              actionWord = 'Appended to';
+            }
+          }
+        } catch {}
+
         const r = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${existingId}?uploadType=media&fields=id,webViewLink&supportsAllDrives=true`, {
           method: 'PATCH',
           headers: driveHeaders({ 'Content-Type': 'text/html; charset=UTF-8' }),
-          body: htmlContent
+          body: mergedHtml
         });
         const res = await r.json();
         if (res.id) {
-          $('quickStatus').innerHTML = `Updated "${title}" ✓ — <a href="${res.webViewLink || `https://docs.google.com/document/d/${res.id}/edit`}" target="_blank" rel="noreferrer">Open Google Doc ↗</a>`;
+          $('quickStatus').innerHTML = `${actionWord} "${title}" ✓ — <a href="${res.webViewLink || `https://docs.google.com/document/d/${res.id}/edit`}" target="_blank" rel="noreferrer">Open Google Doc ↗</a>`;
           return;
         }
       }
