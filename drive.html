@@ -122,30 +122,46 @@
     }
 
     async function loadDriveFolders() {
-      $('quickStatus').textContent = 'Loading your Google Drive folders...';
+      $('quickStatus').textContent = 'Loading all your Google Drive folders...';
       const q = encodeURIComponent("mimeType='application/vnd.google-apps.folder' and trashed=false");
-      const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&orderBy=modifiedTime%20desc&pageSize=50`, {
+      const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,parents)&orderBy=modifiedTime%20desc&pageSize=200`, {
         headers: { Authorization: `Bearer ${accessToken}` }
       });
       const data = await r.json();
+      const files = data.files || [];
+      const byId = Object.fromEntries(files.map(f => [f.id, f]));
+      function fullPath(f) {
+        const parts = [f.name];
+        let cur = f;
+        let guard = 0;
+        while (cur.parents && cur.parents[0] && byId[cur.parents[0]] && guard < 4) {
+          cur = byId[cur.parents[0]];
+          parts.unshift(cur.name);
+          guard++;
+        }
+        return parts.join(' / ');
+      }
       const sel = $('folderSelect');
       sel.innerHTML = '<option value="root">My Drive (root)</option>';
-      (data.files || []).forEach(f => {
-        const opt = document.createElement('option');
-        opt.value = f.id; opt.textContent = f.name;
-        sel.appendChild(opt);
-      });
+      files
+        .map(f => ({ id: f.id, label: fullPath(f) }))
+        .sort((a, b) => a.label.localeCompare(b.label))
+        .forEach(f => {
+          const opt = document.createElement('option');
+          opt.value = f.id; opt.textContent = f.label;
+          sel.appendChild(opt);
+        });
       const saved = localStorage.getItem(FOLDER_KEY);
       if (saved && [...sel.options].some(o => o.value === saved)) sel.value = saved;
       $('driveControls').hidden = false;
-      $('quickStatus').textContent = 'Connected to Google Drive! Pick a folder and click Save.';
+      $('quickStatus').textContent = `Connected! Loaded ${files.length} Drive folders — pick one and click Save.`;
     }
 
     $('connectDriveBtn').addEventListener('click', () => {
       if (!appClientId || !window.google?.accounts?.oauth2) return;
       const tc = google.accounts.oauth2.initTokenClient({
         client_id: appClientId,
-        scope: 'https://www.googleapis.com/auth/drive.file',
+        scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.metadata.readonly',
         callback: async (resp) => {
           if (resp.error) { $('quickStatus').textContent = `Google Drive sign-in cancelled.`; return; }
           accessToken = resp.access_token;
