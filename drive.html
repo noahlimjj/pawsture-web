@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pawsture — Export Notes to Google Drive</title>
+  <link rel="icon" type="image/png" href="./assets/cat-face.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    .wrap { max-width: 720px; margin: 36px auto 64px; padding: 0 20px; }
+    .panel { background: #fff; border: 1px solid var(--border); border-radius: 22px; padding: 24px; margin-bottom: 18px; }
+    .panel h1, .panel h2 { margin: 0 0 8px; letter-spacing: -0.5px; }
+    .panel h1 { font-size: 26px; font-weight: 900; }
+    .panel h2 { font-size: 17px; font-weight: 800; }
+    .sub { color: var(--muted); font-size: 13.5px; margin: 0 0 16px; }
+    .toolbar { display: flex; gap: 6px; margin-bottom: 10px; }
+    .tbtn { border: 1px solid var(--border); background: var(--bg); color: var(--ink); border-radius: 8px; padding: 5px 11px; font: 800 13px inherit; cursor: pointer; }
+    .tbtn:hover { background: var(--rose-soft); }
+    .editor { min-height: 150px; border: 1px solid var(--border); background: #fdfaf9; border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.55; outline: none; margin-bottom: 14px; }
+    .editor:focus { border-color: var(--rose); background: #fff; }
+    .editor ul { margin: 4px 0 4px 20px; padding: 0; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .status { font-size: 13px; font-weight: 700; color: var(--rose-deep); margin-top: 10px; min-height: 18px; }
+    .folder-select { flex: 1; min-width: 200px; }
+    details { margin-top: 12px; font-size: 13px; color: var(--muted); }
+    summary { cursor: pointer; font-weight: 700; color: var(--ink); }
+    code { background: var(--rose-soft); padding: 1px 5px; border-radius: 5px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header class="nav-wrap">
+    <nav class="nav">
+      <a class="brand" href="./">
+        <img src="./assets/cat-face.png" alt="Pawsture" width="28" height="28">
+        <span>Pawsture Notes</span>
+      </a>
+      <div class="nav-links"><a href="./">← Back to Pawsture</a></div>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section class="panel">
+      <h1>Export to Google Drive</h1>
+      <p class="sub">Your bold, underline, and bullet formatting is preserved automatically.</p>
+
+      <input class="fb-input" id="docTitle" type="text" value="Study Notes" placeholder="Note title" style="margin-bottom:10px;font-weight:800;">
+      <div class="toolbar">
+        <button class="tbtn" id="bBold" type="button"><b>B</b></button>
+        <button class="tbtn" id="bUnder" type="button"><u>U</u></button>
+        <button class="tbtn" id="bList" type="button">• List</button>
+      </div>
+      <div class="editor" id="docBody" contenteditable="true"></div>
+
+      <div class="row">
+        <button class="btn btn-primary" id="copyDocsBtn" type="button" style="padding:11px 16px;font-size:14px;">Copy formatted &amp; open docs.new</button>
+        <button class="btn btn-soft" id="downloadDocBtn" type="button" style="padding:11px 16px;font-size:14px;">Download .doc</button>
+      </div>
+      <div class="status" id="quickStatus"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Direct Google Drive Folder Connection</h2>
+      <p class="sub">Connect your Google Drive directly, pick any Drive folder, and save as a native Google Doc in 1 click.</p>
+
+      <div class="row" style="margin-bottom:10px;">
+        <input class="fb-input" id="clientIdInput" type="text" placeholder="Google OAuth Client ID (saved locally in browser)" style="flex:1;">
+        <button class="btn btn-primary" id="connectDriveBtn" type="button" style="padding:10px 16px;font-size:13.5px;">Connect Google Drive</button>
+      </div>
+
+      <div class="row" id="driveControls" hidden>
+        <select class="fb-select folder-select" id="folderSelect" aria-label="Choose Google Drive folder">
+          <option value="root">My Drive (root)</option>
+        </select>
+        <button class="btn btn-primary" id="uploadDriveBtn" type="button" style="padding:10px 16px;font-size:13.5px;">Save Google Doc to Folder</button>
+      </div>
+      <div class="status" id="driveStatus"></div>
+
+      <details>
+        <summary>How to get your free Google OAuth Client ID (takes ~2 min once)</summary>
+        <ol style="margin:8px 0 0 18px;line-height:1.6;">
+          <li>Open <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noreferrer">Google Cloud Console → Credentials</a> and enable the <strong>Google Drive API</strong>.</li>
+          <li>Create an <strong>OAuth 2.0 Client ID → Web application</strong> and add <code id="originHint">https://pawsture-web.vercel.app</code> under <em>Authorized JavaScript origins</em>.</li>
+          <li>Paste the Client ID above and click <strong>Connect Google Drive</strong> — your Drive folders will appear immediately!</li>
+        </ol>
+      </details>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const CLIENT_KEY = 'pawsture_gdrive_client_id';
+    const FOLDER_KEY = 'pawsture_gdrive_folder_id';
+    let accessToken = '';
+
+    $('originHint').textContent = window.location.origin;
+    $('clientIdInput').value = localStorage.getItem(CLIENT_KEY) || '';
+
+    // Load note passed from Pawsture desktop app via #note=...
+    try {
+      const m = window.location.hash.match(/note=([^&]+)/);
+      if (m) {
+        const parsed = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
+        if (parsed.title) $('docTitle').value = parsed.title;
+        if (parsed.html) $('docBody').innerHTML = parsed.html;
+      }
+    } catch {}
+
+    function fmt(cmd) { $('docBody').focus(); document.execCommand(cmd, false, null); }
+    $('bBold').addEventListener('mousedown', (e) => { e.preventDefault(); fmt('bold'); });
+    $('bUnder').addEventListener('mousedown', (e) => { e.preventDefault(); fmt('underline'); });
+    $('bList').addEventListener('mousedown', (e) => { e.preventDefault(); fmt('insertUnorderedList'); });
+
+    $('copyDocsBtn').addEventListener('click', async () => {
+      const title = $('docTitle').value.trim() || 'Study Notes';
+      const html = `<h2>${title}</h2>${$('docBody').innerHTML}`;
+      const plain = `${title}\n\n${$('docBody').innerText}`;
+      try {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            'text/html': new Blob([html], { type: 'text/html' }),
+            'text/plain': new Blob([plain], { type: 'text/plain' })
+          })
+        ]);
+        $('quickStatus').textContent = 'Copied with formatting! Paste (⌘V / Ctrl+V) in the new Google Doc.';
+      } catch {
+        $('quickStatus').textContent = 'Opening docs.new — copy & paste your note from above.';
+      }
+      window.open('https://docs.new', '_blank', 'noopener');
+    });
+
+    $('downloadDocBtn').addEventListener('click', () => {
+      const title = ($('docTitle').value.trim() || 'Study-Notes').replace(/[/:\\*?"<>|]/g, '-');
+      const docHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${title}</title></head><body><h2>${title}</h2>${$('docBody').innerHTML}</body></html>`;
+      const blob = new Blob([docHtml], { type: 'application/msword' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${title}.doc`;
+      a.click();
+      $('quickStatus').textContent = `Downloaded ${title}.doc ✓`;
+    });
+
+    async function loadDriveFolders() {
+      $('driveStatus').textContent = 'Loading your Google Drive folders...';
+      const q = encodeURIComponent("mimeType='application/vnd.google-apps.folder' and trashed=false");
+      const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&orderBy=modifiedTime%20desc&pageSize=50`, {
+        headers: { Authorization: `Bearer ${accessToken}` }
+      });
+      const data = await r.json();
+      const sel = $('folderSelect');
+      sel.innerHTML = '<option value="root">My Drive (root)</option>';
+      (data.files || []).forEach(f => {
+        const opt = document.createElement('option');
+        opt.value = f.id;
+        opt.textContent = f.name;
+        sel.appendChild(opt);
+      });
+      const saved = localStorage.getItem(FOLDER_KEY);
+      if (saved && [...sel.options].some(o => o.value === saved)) sel.value = saved;
+      $('driveControls').hidden = false;
+      $('driveStatus').textContent = `Connected! Pick a folder and click Save Google Doc.`;
+    }
+
+    $('folderSelect').addEventListener('change', (e) => {
+      localStorage.setItem(FOLDER_KEY, e.target.value);
+    });
+
+    $('connectDriveBtn').addEventListener('click', () => {
+      const clientId = $('clientIdInput').value.trim();
+      if (!clientId) {
+        $('driveStatus').textContent = 'Paste your Google OAuth Client ID first (see 3-step guide below).';
+        return;
+      }
+      localStorage.setItem(CLIENT_KEY, clientId);
+      if (!window.google?.accounts?.oauth2) {
+        $('driveStatus').textContent = 'Google sign-in script still loading — try again in a second.';
+        return;
+      }
+      const tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.metadata.readonly',
+        callback: async (resp) => {
+          if (resp.error) {
+            $('driveStatus').textContent = `Auth error: ${resp.error}`;
+            return;
+          }
+          accessToken = resp.access_token;
+          await loadDriveFolders();
+        }
+      });
+      tokenClient.requestAccessToken({ prompt: 'consent' });
+    });
+
+    $('uploadDriveBtn').addEventListener('click', async () => {
+      if (!accessToken) return;
+      const title = $('docTitle').value.trim() || 'Study Notes';
+      const folderId = $('folderSelect').value || 'root';
+      const htmlContent = `<!doctype html><html><head><meta charset="utf-8"></head><body>${$('docBody').innerHTML}</body></html>`;
+
+      $('driveStatus').textContent = 'Creating Google Doc in your chosen folder...';
+      const metadata = {
+        name: title,
+        mimeType: 'application/vnd.google-apps.document',
+        parents: [folderId]
+      };
+      const boundary = 'pawsture_boundary_9912';
+      const body =
+        `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n` +
+        `--${boundary}\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n${htmlContent}\r\n--${boundary}--`;
+
+      const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': `multipart/related; boundary=${boundary}`
+        },
+        body
+      });
+      const res = await r.json();
+      if (res.id) {
+        $('driveStatus').innerHTML = `Saved to Google Drive! <a href="${res.webViewLink || `https://docs.google.com/document/d/${res.id}/edit`}" target="_blank" rel="noreferrer">Open Google Doc ↗</a>`;
+      } else {
+        $('driveStatus').textContent = `Upload failed: ${res.error?.message || 'Unknown error'}`;
+      }
+    });
+  </script>
+</body>
+</html>
