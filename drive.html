@@ -40,9 +40,36 @@
   </header>
 
   <main class="wrap">
+    <section class="panel" id="gdrivePanel" style="border-color:#d69d9d;">
+      <h1>Connect Google Drive &amp; Choose Folder</h1>
+      <p class="sub">Sign in to grant Pawsture Google Drive access, immediately choose any folder in your Google Drive, and save your note as a native Google Doc.</p>
+
+      <div class="row" style="margin-bottom:10px;">
+        <input class="fb-input" id="clientIdInput" type="text" placeholder="Paste Google OAuth Client ID (one-time setup)" style="flex:1;">
+        <button class="btn btn-primary" id="connectDriveBtn" type="button" style="padding:10px 16px;font-size:13.5px;">Connect Google Drive</button>
+      </div>
+
+      <div class="row" id="driveControls" hidden>
+        <select class="fb-select folder-select" id="folderSelect" aria-label="Choose Google Drive folder">
+          <option value="root">My Drive (root)</option>
+        </select>
+        <button class="btn btn-primary" id="uploadDriveBtn" type="button" style="padding:10px 16px;font-size:13.5px;">Save Google Doc to Folder</button>
+      </div>
+      <div class="status" id="driveStatus"></div>
+
+      <details open>
+        <summary>1-time setup: get your free Google OAuth Client ID (~2 min)</summary>
+        <ol style="margin:8px 0 0 18px;line-height:1.6;">
+          <li>Open <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noreferrer">Google Cloud Console → Credentials</a> and enable the <strong>Google Drive API</strong>.</li>
+          <li>Create an <strong>OAuth 2.0 Client ID → Web application</strong> and add <code id="originHint">https://pawsture-web.vercel.app</code> under <em>Authorized JavaScript origins</em>.</li>
+          <li>Paste the Client ID above and click <strong>Connect Google Drive</strong> — Google will ask for Drive access and load your folders immediately!</li>
+        </ol>
+      </details>
+    </section>
+
     <section class="panel">
-      <h1>Export to Google Drive</h1>
-      <p class="sub">Your bold, underline, and bullet formatting is preserved automatically.</p>
+      <h2>Your Note (Bold, Underline &amp; Bullets Preserved)</h2>
+      <p class="sub">Or use the 0-setup shortcut below to copy &amp; paste straight into a new Google Doc.</p>
 
       <input class="fb-input" id="docTitle" type="text" value="Study Notes" placeholder="Note title" style="margin-bottom:10px;font-weight:800;">
       <div class="toolbar">
@@ -57,33 +84,6 @@
         <button class="btn btn-soft" id="downloadDocBtn" type="button" style="padding:11px 16px;font-size:14px;">Download .doc</button>
       </div>
       <div class="status" id="quickStatus"></div>
-    </section>
-
-    <section class="panel">
-      <h2>Direct Google Drive Folder Connection</h2>
-      <p class="sub">Connect your Google Drive directly, pick any Drive folder, and save as a native Google Doc in 1 click.</p>
-
-      <div class="row" style="margin-bottom:10px;">
-        <input class="fb-input" id="clientIdInput" type="text" placeholder="Google OAuth Client ID (saved locally in browser)" style="flex:1;">
-        <button class="btn btn-primary" id="connectDriveBtn" type="button" style="padding:10px 16px;font-size:13.5px;">Connect Google Drive</button>
-      </div>
-
-      <div class="row" id="driveControls" hidden>
-        <select class="fb-select folder-select" id="folderSelect" aria-label="Choose Google Drive folder">
-          <option value="root">My Drive (root)</option>
-        </select>
-        <button class="btn btn-primary" id="uploadDriveBtn" type="button" style="padding:10px 16px;font-size:13.5px;">Save Google Doc to Folder</button>
-      </div>
-      <div class="status" id="driveStatus"></div>
-
-      <details>
-        <summary>How to get your free Google OAuth Client ID (takes ~2 min once)</summary>
-        <ol style="margin:8px 0 0 18px;line-height:1.6;">
-          <li>Open <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noreferrer">Google Cloud Console → Credentials</a> and enable the <strong>Google Drive API</strong>.</li>
-          <li>Create an <strong>OAuth 2.0 Client ID → Web application</strong> and add <code id="originHint">https://pawsture-web.vercel.app</code> under <em>Authorized JavaScript origins</em>.</li>
-          <li>Paste the Client ID above and click <strong>Connect Google Drive</strong> — your Drive folders will appear immediately!</li>
-        </ol>
-      </details>
     </section>
   </main>
 
@@ -223,6 +223,10 @@
         $('driveStatus').textContent = `Upload failed: ${res.error?.message || 'Unknown error'}`;
       }
     });
+    // Auto-trigger Google Drive access prompt if opened with #connect=1 and Client ID is already saved
+    if (window.location.hash.includes('connect=1') && $('clientIdInput').value.trim()) {
+      window.addEventListener('load', () => setTimeout(() => $('connectDriveBtn').click(), 350));
+    }
   </script>
 </body>
 </html>
