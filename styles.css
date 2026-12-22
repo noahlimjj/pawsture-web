@@ -224,11 +224,12 @@ h1 {
   position: relative;
   height: 164px;
   border-radius: 16px;
-  background: var(--bg);
-  border: 1px solid #f2e8e6;
+  background: linear-gradient(180deg, #eff6f9 0%, #fcf5f0 68%, #f2e6dd 100%);
+  border: 1px solid #eadcd8;
   display: grid;
   place-items: center;
   overflow: hidden;
+  cursor: pointer;
 }
 
 .cat-svg {
@@ -508,3 +509,50 @@ h1 {
   .hero { grid-template-columns: 1fr; padding-top: 34px; gap: 28px; }
   .grid-3 { grid-template-columns: 1fr; }
 }
+
+/* Extra demo scenes & feedback form */
+.dead-hang-scene, .scap-retract-scene, .pomo-prop { display: none; }
+.cat-stage[data-mode="exercise"][data-move="dead-hang"] .cat-body,
+.cat-stage[data-mode="exercise"][data-move="scap-retract"] .cat-body { display: none; }
+.cat-stage[data-mode="exercise"][data-move="dead-hang"] .dead-hang-scene { display: block; }
+.cat-stage[data-mode="exercise"][data-move="scap-retract"] .scap-retract-scene { display: block; }
+.cat-stage[data-pomo="true"] .pomo-prop { display: block; }
+.cat-stage[data-pomo="true"] .pomo-tomato { transform-origin: 22px 91px; animation: pomoPlay 1.4s ease-in-out infinite; }
+.dh-body { transform-origin: 66px 16px; animation: dhSway 3.4s ease-in-out infinite; }
+.sr2-pose-rest { animation: poseA 3.4s ease-in-out infinite; }
+.sr2-pose-pinch { animation: poseB 3.4s ease-in-out infinite; }
+@keyframes dhSway { 0%,100%{transform:rotate(-4deg) scaleY(1)} 50%{transform:rotate(4deg) scaleY(1.04)} }
+@keyframes poseA { 0%,42%,100%{opacity:1} 52%,90%{opacity:0} }
+@keyframes poseB { 0%,42%,100%{opacity:0} 52%,90%{opacity:1} }
+@keyframes pomoPlay {
+  0%,100%{transform:translate(0,0) rotate(0deg)}
+  25%{transform:translate(5px,-3px) rotate(14deg)}
+  50%{transform:translate(-3px,-1px) rotate(-10deg)}
+  75%{transform:translate(4px,-3px) rotate(8deg)}
+}
+
+.feedback-box {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 28px;
+}
+.feedback-box h2 { margin: 0 0 6px; font-size: 22px; font-weight: 900; letter-spacing: -0.5px; }
+.feedback-box .lead-sm { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+.fb-form { display: grid; gap: 12px; }
+.fb-row { display: grid; grid-template-columns: 160px 1fr; gap: 10px; }
+.fb-input, .fb-select, .fb-textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 10px 13px;
+  font: 600 14px inherit;
+  outline: none;
+}
+.fb-input:focus, .fb-select:focus, .fb-textarea:focus { border-color: var(--rose); background: #fff; }
+.fb-textarea { min-height: 92px; resize: vertical; }
+.fb-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.fb-status { font-size: 13px; font-weight: 700; color: var(--rose-deep); }
+@media (max-width: 640px) { .fb-row { grid-template-columns: 1fr; } }
