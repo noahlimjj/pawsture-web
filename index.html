@@ -27,10 +27,10 @@
     <!-- HERO -->
     <section class="hero">
       <div class="hero-copy">
-        <span class="eyebrow">Free · 100% Local · macOS &amp; Chrome</span>
+        <span class="eyebrow">Free · 100% Local · macOS, Windows &amp; Chrome</span>
         <h1>Stretch to feed your desk cat.</h1>
         <p class="lead">
-          A tiny minimalist cat that types on a laptop in the corner of your screen, meows and dances when it’s time for a 30-second posture reset, and pouts if you skip.
+          A tiny minimalist cat that types on a laptop in the corner of your screen, meows and dances when it’s time for a 30-second posture reset, and celebrates with a fish treat when you stretch.
         </p>
 
         <div class="cta-row">
@@ -38,13 +38,17 @@
             Download for Mac
             <span class="sub-tag">Apple Silicon · 500 KB</span>
           </a>
+          <a class="btn btn-primary" href="https://github.com/noahlimjj/pawsture-windows/releases/latest/download/Pawsture-Windows.zip">
+            Download for Windows
+            <span class="sub-tag">Windows 10/11 · 64-bit</span>
+          </a>
           <a class="btn btn-soft" href="./downloads/Pawsture-Chrome-Extension.zip" download>
             Chrome Extension
             <span class="sub-tag">Mac / Win / Linux · 160 KB</span>
           </a>
         </div>
 
-        <p class="trust-line">No account, no tracking, no Electron bloat — just a 79 KB native Mac app &amp; lightweight Chrome extension.</p>
+        <p class="trust-line">No account, no tracking, no Electron bloat — native macOS &amp; Windows floating apps + Chrome extension.</p>
       </div>
 
       <!-- LIVE INTERACTIVE CAT DEMO -->
@@ -266,6 +270,7 @@
           <h2>Quick install</h2>
           <div class="pill-tabs" role="tablist">
             <button class="p-tab active" id="tabMac" type="button" role="tab" aria-selected="true">macOS App</button>
+            <button class="p-tab" id="tabWin" type="button" role="tab" aria-selected="false">Windows App</button>
             <button class="p-tab" id="tabChrome" type="button" role="tab" aria-selected="false">Chrome Extension</button>
           </div>
         </div>
@@ -274,6 +279,12 @@
           <li>Download <a href="./downloads/Pawsture-Mac.zip" download>Pawsture-Mac.zip</a> and double-click to unzip.</li>
           <li>Drag <strong>Pawsture.app</strong> into your <strong>Applications</strong> folder.</li>
           <li>First time opening: <strong>Right-click → Open</strong> (or <em>System Settings → Privacy &amp; Security → Open Anyway</em>) because it’s an indie app without an Apple Developer cert.</li>
+        </ol>
+
+        <ol class="steps" id="stepsWin" hidden>
+          <li>Download <a href="https://github.com/noahlimjj/pawsture-windows/releases/latest/download/Pawsture-Windows.zip">Pawsture-Windows.zip</a> and right-click → <strong>Extract All</strong>.</li>
+          <li>Open the extracted <strong>Pawsture</strong> folder and double-click <strong>Pawsture.exe</strong>.</li>
+          <li>If Windows SmartScreen pops up: click <strong>More info → Run anyway</strong> (indie unsigned app). Right-click the cat icon in your system tray anytime for quick controls.</li>
         </ol>
 
         <ol class="steps" id="stepsChrome" hidden>
@@ -354,20 +365,22 @@
     });
 
     const tabMac = document.getElementById('tabMac');
+    const tabWin = document.getElementById('tabWin');
     const tabChrome = document.getElementById('tabChrome');
     const stepsMac = document.getElementById('stepsMac');
+    const stepsWin = document.getElementById('stepsWin');
     const stepsChrome = document.getElementById('stepsChrome');
 
-    tabMac.addEventListener('click', () => {
-      tabMac.classList.add('active'); tabMac.setAttribute('aria-selected', 'true');
-      tabChrome.classList.remove('active'); tabChrome.setAttribute('aria-selected', 'false');
-      stepsMac.hidden = false; stepsChrome.hidden = true;
-    });
-    tabChrome.addEventListener('click', () => {
-      tabChrome.classList.add('active'); tabChrome.setAttribute('aria-selected', 'true');
-      tabMac.classList.remove('active'); tabMac.setAttribute('aria-selected', 'false');
-      stepsChrome.hidden = false; stepsMac.hidden = true;
-    });
+    function setInstallTab(which) {
+      [tabMac, tabWin, tabChrome].forEach(t => { t.classList.remove('active'); t.setAttribute('aria-selected', 'false'); });
+      stepsMac.hidden = true; stepsWin.hidden = true; stepsChrome.hidden = true;
+      if (which === 'mac') { tabMac.classList.add('active'); tabMac.setAttribute('aria-selected', 'true'); stepsMac.hidden = false; }
+      if (which === 'win') { tabWin.classList.add('active'); tabWin.setAttribute('aria-selected', 'true'); stepsWin.hidden = false; }
+      if (which === 'chrome') { tabChrome.classList.add('active'); tabChrome.setAttribute('aria-selected', 'true'); stepsChrome.hidden = false; }
+    }
+    tabMac.addEventListener('click', () => setInstallTab('mac'));
+    tabWin.addEventListener('click', () => setInstallTab('win'));
+    tabChrome.addEventListener('click', () => setInstallTab('chrome'));
   </script>
 </body>
 </html>
