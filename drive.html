@@ -3,39 +3,245 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Pawsture — Export Notes to Google Drive</title>
+  <title>Pawsture Notes — Export to Google Drive</title>
   <link rel="icon" type="image/png" href="./assets/cat-face.png">
   <link rel="stylesheet" href="./styles.css">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
-    .wrap { max-width: 700px; margin: 36px auto 64px; padding: 0 20px; }
-    .panel { background: #fff; border: 1px solid var(--border); border-radius: 22px; padding: 26px; margin-bottom: 18px; }
-    .panel h1, .panel h2 { margin: 0 0 8px; letter-spacing: -0.5px; }
-    .panel h1 { font-size: 26px; font-weight: 900; }
-    .panel h2 { font-size: 16.5px; font-weight: 800; }
-    .sub { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
-    .toolbar { display: flex; gap: 6px; margin-bottom: 10px; }
-    .tbtn { border: 1px solid var(--border); background: var(--bg); color: var(--ink); border-radius: 8px; padding: 5px 11px; font: 800 13px inherit; cursor: pointer; }
-    .tbtn:hover { background: var(--rose-soft); }
-    .editor { min-height: 160px; border: 1px solid var(--border); background: #fdfaf9; border-radius: 12px; padding: 13px 15px; font-size: 14px; line-height: 1.55; outline: none; margin-bottom: 16px; }
+    body { background: #fbf6f4; }
+    .studio {
+      max-width: 1020px;
+      margin: 28px auto 64px;
+      padding: 0 22px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      .studio { grid-template-columns: 1fr; }
+    }
+    .card-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 10px 30px rgba(35, 31, 32, 0.05);
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-head h1, .card-head h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: -0.4px;
+    }
+    .pill-tag {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--rose-deep);
+      background: var(--rose-soft);
+      padding: 3px 10px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+    .title-input {
+      width: 100%;
+      border: 0;
+      border-bottom: 1.5px solid #f0e4e2;
+      background: transparent;
+      font: 900 20px inherit;
+      color: var(--ink);
+      padding: 4px 2px 8px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+    .title-input:focus { border-bottom-color: var(--rose); }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px;
+      background: #fdf8f7;
+      border: 1px solid #f0e4e2;
+      border-radius: 11px;
+      margin-bottom: 12px;
+    }
+    .tbtn {
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font: 800 13px inherit;
+      cursor: pointer;
+    }
+    .tbtn:hover { background: #f2e5e2; }
+    .word-count {
+      margin-left: auto;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #a39292;
+      padding-right: 6px;
+    }
+    .editor {
+      min-height: 250px;
+      max-height: 460px;
+      overflow-y: auto;
+      border: 1px solid #f0e4e2;
+      background: #fffdfb;
+      border-radius: 14px;
+      padding: 15px 16px;
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: var(--ink);
+      outline: none;
+      margin-bottom: 14px;
+    }
     .editor:focus { border-color: var(--rose); background: #fff; }
     .editor ul { margin: 4px 0 4px 20px; padding: 0; }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .status { font-size: 13px; font-weight: 700; color: var(--rose-deep); margin-top: 12px; min-height: 18px; }
-    .folder-browser { margin-top: 14px; border: 1px solid var(--border); background: var(--bg); border-radius: 14px; padding: 12px; }
-    .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 800; margin-bottom: 10px; color: var(--muted); }
-    .crumb-btn { border: 0; background: #fff; color: var(--ink); border: 1px solid var(--border); border-radius: 7px; padding: 3px 8px; font: 800 12px inherit; cursor: pointer; }
+    .editor:empty::before { content: "Write or paste your study notes here (type '- ' for bullets)..."; color: #b9a7a7; }
+
+    .secondary-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .mini-action {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 8px 13px;
+      font: 700 12.5px inherit;
+      cursor: pointer;
+    }
+    .mini-action:hover { background: var(--rose-soft); }
+
+    /* Google Drive Panel */
+    .saved-dest {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #fdf8f7;
+      border: 1px solid #eedfd9;
+      border-radius: 12px;
+      padding: 9px 12px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+    }
+    .saved-dest .lbl { color: var(--muted); font-weight: 700; white-space: nowrap; }
+    .saved-dest .path { color: var(--ink); font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .cta-full {
+      width: 100%;
+      border: 0;
+      background: var(--ink);
+      color: #fff;
+      border-radius: 13px;
+      padding: 12px 16px;
+      font: 800 14px inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 18px rgba(35, 31, 32, 0.14);
+      transition: transform 0.12s ease, opacity 0.15s;
+    }
+    .cta-full:hover { transform: translateY(-1px); opacity: 0.93; }
+    .cta-full:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .url-jump {
+      display: flex;
+      gap: 6px;
+      margin: 12px 0 10px;
+    }
+    .url-jump input {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: #fdf8f7;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font: 600 12px inherit;
+      color: var(--ink);
+      outline: none;
+    }
+    .url-jump input:focus { border-color: var(--rose); background: #fff; }
+
+    .crumbs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 10px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .crumb-btn {
+      border: 1px solid #efe3e0;
+      background: #fdf8f7;
+      color: var(--ink);
+      border-radius: 7px;
+      padding: 3px 8px;
+      font: 800 11.5px inherit;
+      cursor: pointer;
+    }
     .crumb-btn:hover { background: var(--rose-soft); }
     .crumb-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
-    .folder-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 6px; max-height: 190px; overflow-y: auto; margin-bottom: 12px; }
-    .folder-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; border: 1px solid var(--border); background: #fff; color: var(--ink); border-radius: 10px; padding: 7px 10px; font: 700 12.5px inherit; cursor: pointer; text-align: left; }
-    .folder-item:hover { background: var(--rose-soft); border-color: #dec9c6; }
+
+    .folder-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 2px 1px;
+      margin-bottom: 12px;
+    }
+    .folder-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border: 1px solid #f0e5e2;
+      background: #ffffff;
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font: 700 12.5px inherit;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .folder-item:hover { background: #fdf4f2; border-color: #dec9c6; }
     .folder-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .folder-empty { font-size: 12.5px; color: var(--muted); padding: 6px 2px 10px; }
-    .url-jump { display: flex; gap: 6px; margin-bottom: 10px; }
-    .url-jump input { flex: 1; font-size: 12.5px; padding: 7px 10px; }
-    .doc-item { border-style: dashed; background: #fdfaf9; }
-    .doc-item.selected { background: #fdf0ed; border-color: var(--rose); border-style: solid; }
+    .doc-item { background: #fdfaf9; border-style: dashed; }
+    .doc-item.selected { background: #f9eae7; border-color: var(--rose); border-style: solid; }
+    .folder-empty { font-size: 12.5px; color: var(--muted); padding: 14px 8px; text-align: center; background: #fdfaf9; border-radius: 10px; }
+
+    .drive-tools {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .drive-tools .mini-action { flex: 1; text-align: center; padding: 7px 8px; font-size: 12px; }
+
+    .status {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--rose-deep);
+      margin-top: 12px;
+      min-height: 18px;
+      line-height: 1.45;
+    }
+    .status a { color: var(--ink); font-weight: 900; }
   </style>
 </head>
 <body>
@@ -45,43 +251,68 @@
         <img src="./assets/cat-face.png" alt="Pawsture" width="28" height="28">
         <span>Pawsture Notes</span>
       </a>
-      <div class="nav-links"><a href="./">← Back to Pawsture</a></div>
+      <div class="nav-links">
+        <a href="./">Home</a>
+        <a href="./privacy">Privacy</a>
+      </div>
     </nav>
   </header>
 
-  <main class="wrap">
-    <section class="panel">
-      <h1>Export to Google Docs &amp; Drive</h1>
-      <p class="sub">Supports <b>⌘/Ctrl+B</b>, <i>I</i>, <u>U</u>, copy/paste, and auto-bullets when you type <code>- </code>.</p>
-
-      <input class="fb-input" id="docTitle" type="text" value="Study Notes" placeholder="Note title" style="margin-bottom:10px;font-weight:800;">
+  <main class="studio">
+    <!-- LEFT: Cozy Rich-Text Note Editor -->
+    <section class="card-box">
+      <div class="card-head">
+        <h1>Your Note</h1>
+        <span class="pill-tag">⌘/Ctrl B · I · U · “- ”</span>
+      </div>
+      <input class="title-input" id="docTitle" type="text" value="Study Notes" placeholder="Note title...">
       <div class="toolbar">
-        <button class="tbtn" id="bBold" type="button"><b>B</b></button>
-        <button class="tbtn" id="bItalic" type="button"><i>I</i></button>
-        <button class="tbtn" id="bUnder" type="button"><u>U</u></button>
-        <button class="tbtn" id="bList" type="button">• List</button>
+        <button class="tbtn" id="bBold" type="button" title="Bold (⌘B)"><b>B</b></button>
+        <button class="tbtn" id="bItalic" type="button" title="Italic (⌘I)"><i>I</i></button>
+        <button class="tbtn" id="bUnder" type="button" title="Underline (⌘U)"><u>U</u></button>
+        <button class="tbtn" id="bList" type="button" title="Bullet list">• List</button>
+        <span class="word-count" id="wordCount">0 words</span>
       </div>
       <div class="editor" id="docBody" contenteditable="true"></div>
+      <div class="secondary-bar">
+        <button class="mini-action" id="copyDocsBtn" type="button">Copy &amp; open docs.new</button>
+        <button class="mini-action" id="downloadDocBtn" type="button">Download .doc</button>
+      </div>
+    </section>
 
-      <div class="row">
-        <button class="btn btn-primary" id="connectDriveBtn" type="button" style="padding:11px 18px;font-size:14px;">Connect Google Drive &amp; Choose Folder</button>
-        <button class="btn btn-soft" id="copyDocsBtn" type="button" style="padding:11px 18px;font-size:14px;">Copy formatted &amp; open Google Docs</button>
-        <button class="btn btn-soft" id="downloadDocBtn" type="button" style="padding:11px 16px;font-size:14px;">Download .doc</button>
+    <!-- RIGHT: Google Drive Destination & Folder Browser -->
+    <section class="card-box">
+      <div class="card-head">
+        <h2>Google Drive</h2>
+        <span class="pill-tag" id="connBadge">Not connected</span>
       </div>
 
-      <div class="folder-browser" id="driveControls" hidden>
+      <div class="saved-dest" title="Your remembered Google Drive folder">
+        <span class="lbl">📌 Folder:</span>
+        <span class="path" id="savedPathLabel">My Drive</span>
+      </div>
+
+      <button class="cta-full" id="connectDriveBtn" type="button">
+        <span>Connect Google Drive</span>
+      </button>
+
+      <div id="driveControls" hidden>
         <div class="url-jump">
-          <input class="fb-input" id="folderUrlInput" type="text" placeholder="Or paste any Google Drive folder link here...">
-          <button class="btn btn-soft" id="jumpFolderBtn" type="button" style="padding:7px 12px;font-size:12.5px;">Open</button>
+          <input id="folderUrlInput" type="text" placeholder="Paste any Drive folder link...">
+          <button class="mini-action" id="jumpFolderBtn" type="button" style="padding:7px 12px;">Open</button>
         </div>
+
         <div class="crumbs" id="folderCrumbs"></div>
         <div class="folder-list" id="folderList"></div>
-        <div class="row">
-          <button class="btn btn-soft" id="sharedBtn" type="button" style="padding:9px 12px;font-size:12.5px;">Shared with me</button>
-          <button class="btn btn-soft" id="newFolderBtn" type="button" style="padding:9px 13px;font-size:13px;">+ New Subfolder Here</button>
-          <button class="btn btn-primary" id="uploadDriveBtn" type="button" style="padding:9px 16px;font-size:13.5px;">Save Google Doc Here</button>
+
+        <div class="drive-tools">
+          <button class="mini-action" id="sharedBtn" type="button">Shared with me</button>
+          <button class="mini-action" id="newFolderBtn" type="button">+ New Subfolder</button>
         </div>
+
+        <button class="cta-full" id="uploadDriveBtn" type="button">Save Google Doc Here</button>
       </div>
+
       <div class="status" id="quickStatus"></div>
     </section>
   </main>
@@ -89,10 +320,11 @@
   <script>
     const $ = (id) => document.getElementById(id);
     const TRAIL_KEY = 'pawsture_gdrive_trail';
-    let appClientId = '787012926235-631vgc2ha1nb77ieu2vl16irjsq4berc.apps.googleusercontent.com';
+    const appClientId = '787012926235-631vgc2ha1nb77ieu2vl16irjsq4berc.apps.googleusercontent.com';
     let accessToken = '';
-    let folderTrail = [{ id: 'root', name: 'My Drive', resourceKey: '' }];
     let selectedDocId = '';
+    let folderTrail = [{ id: 'root', name: 'My Drive', resourceKey: '' }];
+
     try {
       const savedTrail = JSON.parse(localStorage.getItem(TRAIL_KEY) || 'null');
       if (Array.isArray(savedTrail) && savedTrail.length > 0 && savedTrail[0].id) {
@@ -100,13 +332,17 @@
       }
     } catch {}
 
-    function driveHeaders(extra = {}) {
-      const h = { Authorization: `Bearer ${accessToken}`, ...extra };
-      const rks = folderTrail.filter(f => f.resourceKey).map(f => `${f.id}/${f.resourceKey}`);
-      if (rks.length) h['X-Goog-Drive-Resource-Keys'] = rks.join(',');
-      return h;
+    function updateSavedPathLabel() {
+      $('savedPathLabel').textContent = folderTrail.map(x => x.name).join(' / ');
+    }
+    updateSavedPathLabel();
+
+    function updateWordCount() {
+      const words = ($('docBody').innerText || '').trim().split(/\s+/).filter(Boolean).length;
+      $('wordCount').textContent = `${words} ${words === 1 ? 'word' : 'words'}`;
     }
 
+    // Load note passed from Pawsture desktop app via #note=...
     try {
       const m = window.location.hash.match(/note=([^&]+)/);
       if (m) {
@@ -115,8 +351,10 @@
         if (parsed.html) $('docBody').innerHTML = parsed.html;
       }
     } catch {}
+    updateWordCount();
+    $('docBody').addEventListener('input', updateWordCount);
 
-    function fmt(cmd) { $('docBody').focus(); document.execCommand(cmd, false, null); }
+    function fmt(cmd) { $('docBody').focus(); document.execCommand(cmd, false, null); updateWordCount(); }
     $('bBold').addEventListener('mousedown', (e) => { e.preventDefault(); fmt('bold'); });
     $('bItalic').addEventListener('mousedown', (e) => { e.preventDefault(); fmt('italic'); });
     $('bUnder').addEventListener('mousedown', (e) => { e.preventDefault(); fmt('underline'); });
@@ -150,13 +388,20 @@
       }
     });
 
-    // Auto-trigger Google Drive access prompt if opened from Choose folder -> Google Drive
-    if (window.location.hash.includes('connect=1')) {
-      window.addEventListener('load', () => setTimeout(() => $('connectDriveBtn').click(), 500));
+    function saveTrail() {
+      localStorage.setItem(TRAIL_KEY, JSON.stringify(folderTrail));
+      updateSavedPathLabel();
     }
 
     function currentFolder() {
-      return folderTrail[folderTrail.length - 1] || { id: 'root', name: 'My Drive' };
+      return folderTrail[folderTrail.length - 1] || { id: 'root', name: 'My Drive', resourceKey: '' };
+    }
+
+    function driveHeaders(extra = {}) {
+      const h = { Authorization: `Bearer ${accessToken}`, ...extra };
+      const rks = folderTrail.filter(f => f.resourceKey).map(f => `${f.id}/${f.resourceKey}`);
+      if (rks.length) h['X-Goog-Drive-Resource-Keys'] = rks.join(',');
+      return h;
     }
 
     function renderCrumbs() {
@@ -174,7 +419,7 @@
         b.textContent = f.name;
         b.addEventListener('click', () => {
           folderTrail = folderTrail.slice(0, idx + 1);
-          localStorage.setItem(TRAIL_KEY, JSON.stringify(folderTrail));
+          saveTrail();
           loadDriveFolders();
         });
         el.appendChild(b);
@@ -185,7 +430,10 @@
       const cur = currentFolder();
       selectedDocId = '';
       renderCrumbs();
+      updateSavedPathLabel();
       $('driveControls').hidden = false;
+      $('connectDriveBtn').hidden = true;
+      $('connBadge').textContent = 'Connected ✓';
       $('folderList').innerHTML = '<div class="folder-empty">Loading folders &amp; docs...</div>';
 
       const baseQuery = cur.id === 'shared'
@@ -204,16 +452,16 @@
       const list = $('folderList');
       list.innerHTML = '';
       if (folders.length === 0 && docs.length === 0) {
-        list.innerHTML = '<div class="folder-empty">Empty folder — click Save below or create a subfolder.</div>';
+        list.innerHTML = '<div class="folder-empty">No subfolders here — save your doc right into this folder!</div>';
       } else {
         folders.forEach(f => {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'folder-item';
-          btn.innerHTML = `<span>📁 ${f.name.replace(/</g, '&lt;')}</span><span style="opacity:0.45;">›</span>`;
+          btn.innerHTML = `<span>📁 ${f.name.replace(/</g, '&lt;')}</span><span style="opacity:0.4;">›</span>`;
           btn.addEventListener('click', () => {
             folderTrail.push({ id: f.id, name: f.name, resourceKey: f.resourceKey || '' });
-            localStorage.setItem(TRAIL_KEY, JSON.stringify(folderTrail));
+            saveTrail();
             loadDriveFolders();
           });
           list.appendChild(btn);
@@ -223,28 +471,44 @@
           btn.type = 'button';
           btn.className = 'folder-item doc-item';
           btn.title = 'Click to update this existing Google Doc';
-          btn.innerHTML = `<span>📄 ${d.name.replace(/</g, '&lt;')}</span>`;
+          btn.innerHTML = `<span>📄 ${d.name.replace(/</g, '&lt;')}</span><span style="font-size:10.5px;color:#9c6e6e;">Update</span>`;
           btn.addEventListener('click', () => {
             document.querySelectorAll('.doc-item').forEach(x => x.classList.remove('selected'));
             btn.classList.add('selected');
             selectedDocId = d.id;
             $('docTitle').value = d.name;
             $('uploadDriveBtn').textContent = `Update "${d.name}"`;
-            $('quickStatus').textContent = `Selected existing doc "${d.name}" — click Update to add your notes to it.`;
+            $('quickStatus').textContent = `Selected "${d.name}" — click Update to save your changes into it.`;
           });
           list.appendChild(btn);
         });
       }
-      const pathStr = folderTrail.map(x => x.name).join(' / ');
       $('uploadDriveBtn').textContent = cur.id === 'shared' ? 'Open a shared folder first' : `Save into "${cur.name}"`;
       $('uploadDriveBtn').disabled = cur.id === 'shared';
-      $('quickStatus').textContent = `Current folder: ${pathStr}`;
+      $('quickStatus').textContent = '';
     }
+
+    $('connectDriveBtn').addEventListener('click', () => {
+      if (!window.google?.accounts?.oauth2) {
+        $('quickStatus').textContent = 'Google sign-in is loading — try clicking again in a second.';
+        return;
+      }
+      const tc = google.accounts.oauth2.initTokenClient({
+        client_id: appClientId,
+        scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.metadata.readonly',
+        callback: async (resp) => {
+          if (resp.error) { $('quickStatus').textContent = 'Google Drive sign-in cancelled.'; return; }
+          accessToken = resp.access_token;
+          await loadDriveFolders();
+        }
+      });
+      tc.requestAccessToken({ prompt: 'consent' });
+    });
 
     $('sharedBtn').addEventListener('click', () => {
       if (!accessToken) return;
       folderTrail = [{ id: 'root', name: 'My Drive', resourceKey: '' }, { id: 'shared', name: 'Shared with me', resourceKey: '' }];
-      localStorage.setItem(TRAIL_KEY, JSON.stringify(folderTrail));
+      saveTrail();
       loadDriveFolders();
     });
 
@@ -253,7 +517,7 @@
       const raw = $('folderUrlInput').value.trim();
       const idMatch = raw.match(/\/folders\/([a-zA-Z0-9_-]+)/) || raw.match(/^([a-zA-Z0-9_-]{15,})$/);
       if (!idMatch) {
-        $('quickStatus').textContent = 'Paste a valid Google Drive folder URL (e.g. https://drive.google.com/drive/folders/...)';
+        $('quickStatus').textContent = 'Paste a valid Google Drive folder URL (https://drive.google.com/drive/folders/...)';
         return;
       }
       const id = idMatch[1];
@@ -269,40 +533,27 @@
         if (meta && meta.name) name = meta.name;
       } catch {}
       folderTrail = [{ id: 'root', name: 'My Drive', resourceKey: '' }, { id, name, resourceKey }];
-      localStorage.setItem(TRAIL_KEY, JSON.stringify(folderTrail));
+      saveTrail();
       $('folderUrlInput').value = '';
       await loadDriveFolders();
-    });
-
-    $('connectDriveBtn').addEventListener('click', () => {
-      if (!appClientId || !window.google?.accounts?.oauth2) return;
-      const tc = google.accounts.oauth2.initTokenClient({
-        client_id: appClientId,
-        scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.metadata.readonly',
-        callback: async (resp) => {
-          if (resp.error) { $('quickStatus').textContent = `Google Drive sign-in cancelled.`; return; }
-          accessToken = resp.access_token;
-          await loadDriveFolders();
-        }
-      });
-      tc.requestAccessToken({ prompt: 'consent' });
     });
 
     $('newFolderBtn').addEventListener('click', async () => {
       if (!accessToken) return;
       const cur = currentFolder();
+      if (cur.id === 'shared') { $('quickStatus').textContent = 'Open a folder first to create a subfolder inside it.'; return; }
       const name = prompt(`New subfolder inside "${cur.name}":`, 'Pawsture Notes');
       if (!name || !name.trim()) return;
       $('quickStatus').textContent = `Creating "${name.trim()}"...`;
-      const r = await fetch('https://www.googleapis.com/drive/v3/files?fields=id,name', {
+      const r = await fetch('https://www.googleapis.com/drive/v3/files?fields=id,name&supportsAllDrives=true', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+        headers: driveHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ name: name.trim(), mimeType: 'application/vnd.google-apps.folder', parents: [cur.id] })
       });
       const f = await r.json();
       if (f.id) {
-        folderTrail.push({ id: f.id, name: f.name });
-        localStorage.setItem(TRAIL_KEY, JSON.stringify(folderTrail));
+        folderTrail.push({ id: f.id, name: f.name, resourceKey: '' });
+        saveTrail();
         await loadDriveFolders();
       }
     });
@@ -327,22 +578,21 @@
         } catch {}
       }
 
-      let res;
       if (existingId) {
-        $('quickStatus').textContent = `Updating "${title}" in Google Drive...`;
+        $('quickStatus').textContent = `Updating "${title}"...`;
         const r = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${existingId}?uploadType=media&fields=id,webViewLink&supportsAllDrives=true`, {
           method: 'PATCH',
           headers: driveHeaders({ 'Content-Type': 'text/html; charset=UTF-8' }),
           body: htmlContent
         });
-        res = await r.json();
+        const res = await r.json();
         if (res.id) {
-          $('quickStatus').innerHTML = `Updated existing "${title}"! <a href="${res.webViewLink || `https://docs.google.com/document/d/${res.id}/edit`}" target="_blank" rel="noreferrer">Open Google Doc ↗</a>`;
+          $('quickStatus').innerHTML = `Updated "${title}" ✓ — <a href="${res.webViewLink || `https://docs.google.com/document/d/${res.id}/edit`}" target="_blank" rel="noreferrer">Open Google Doc ↗</a>`;
           return;
         }
       }
 
-      $('quickStatus').textContent = `Saving "${title}" to Google Drive...`;
+      $('quickStatus').textContent = `Saving "${title}"...`;
       const boundary = 'pawsture_boundary_9912';
       const body =
         `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: title, mimeType: 'application/vnd.google-apps.document', parents: [folderId] })}\r\n` +
@@ -352,9 +602,10 @@
         headers: driveHeaders({ 'Content-Type': `multipart/related; boundary=${boundary}` }),
         body
       });
-      res = await r.json();
+      const res = await r.json();
       if (res.id) {
-        $('quickStatus').innerHTML = `Created "${title}" in Google Drive! <a href="${res.webViewLink || `https://docs.google.com/document/d/${res.id}/edit`}" target="_blank" rel="noreferrer">Open Google Doc ↗</a>`;
+        $('quickStatus').innerHTML = `Saved "${title}" ✓ — <a href="${res.webViewLink || `https://docs.google.com/document/d/${res.id}/edit`}" target="_blank" rel="noreferrer">Open Google Doc ↗</a>`;
+        loadDriveFolders();
       } else {
         $('quickStatus').textContent = `Upload failed: ${res.error?.message || 'Try again'}`;
       }
@@ -387,6 +638,10 @@
       a.click();
       $('quickStatus').textContent = `Downloaded ${title}.doc ✓`;
     });
+
+    if (window.location.hash.includes('connect=1')) {
+      window.addEventListener('load', () => setTimeout(() => $('connectDriveBtn').click(), 500));
+    }
   </script>
 </body>
 </html>
