@@ -22,7 +22,16 @@
     .editor ul { margin: 4px 0 4px 20px; padding: 0; }
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .status { font-size: 13px; font-weight: 700; color: var(--rose-deep); margin-top: 12px; min-height: 18px; }
-    .folder-select { flex: 1; min-width: 200px; }
+    .folder-browser { margin-top: 14px; border: 1px solid var(--border); background: var(--bg); border-radius: 14px; padding: 12px; }
+    .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 800; margin-bottom: 10px; color: var(--muted); }
+    .crumb-btn { border: 0; background: #fff; color: var(--ink); border: 1px solid var(--border); border-radius: 7px; padding: 3px 8px; font: 800 12px inherit; cursor: pointer; }
+    .crumb-btn:hover { background: var(--rose-soft); }
+    .crumb-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .folder-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 6px; max-height: 190px; overflow-y: auto; margin-bottom: 12px; }
+    .folder-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; border: 1px solid var(--border); background: #fff; color: var(--ink); border-radius: 10px; padding: 7px 10px; font: 700 12.5px inherit; cursor: pointer; text-align: left; }
+    .folder-item:hover { background: var(--rose-soft); border-color: #dec9c6; }
+    .folder-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .folder-empty { font-size: 12.5px; color: var(--muted); padding: 6px 2px 10px; }
   </style>
 </head>
 <body>
@@ -56,12 +65,13 @@
         <button class="btn btn-soft" id="downloadDocBtn" type="button" style="padding:11px 16px;font-size:14px;">Download .doc</button>
       </div>
 
-      <div class="row" id="driveControls" style="margin-top:12px;" hidden>
-        <select class="fb-select folder-select" id="folderSelect" aria-label="Choose Google Drive folder">
-          <option value="root">My Drive (root)</option>
-        </select>
-        <button class="btn btn-soft" id="newFolderBtn" type="button" style="padding:10px 13px;font-size:13px;">+ New Folder</button>
-        <button class="btn btn-primary" id="uploadDriveBtn" type="button" style="padding:10px 16px;font-size:13.5px;">Save Google Doc</button>
+      <div class="folder-browser" id="driveControls" hidden>
+        <div class="crumbs" id="folderCrumbs"></div>
+        <div class="folder-list" id="folderList"></div>
+        <div class="row">
+          <button class="btn btn-soft" id="newFolderBtn" type="button" style="padding:9px 13px;font-size:13px;">+ New Subfolder Here</button>
+          <button class="btn btn-primary" id="uploadDriveBtn" type="button" style="padding:9px 16px;font-size:13.5px;">Save Google Doc Here</button>
+        </div>
       </div>
       <div class="status" id="quickStatus"></div>
     </section>
@@ -69,9 +79,16 @@
 
   <script>
     const $ = (id) => document.getElementById(id);
-    const FOLDER_KEY = 'pawsture_gdrive_folder_id';
+    const TRAIL_KEY = 'pawsture_gdrive_trail';
     let appClientId = '787012926235-631vgc2ha1nb77ieu2vl16irjsq4berc.apps.googleusercontent.com';
     let accessToken = '';
+    let folderTrail = [{ id: 'root', name: 'My Drive' }];
+    try {
+      const savedTrail = JSON.parse(localStorage.getItem(TRAIL_KEY) || 'null');
+      if (Array.isArray(savedTrail) && savedTrail.length > 0 && savedTrail[0].id === 'root') {
+        folderTrail = savedTrail;
+      }
+    } catch {}
 
     try {
       const m = window.location.hash.match(/note=([^&]+)/);
@@ -121,40 +138,64 @@
       window.addEventListener('load', () => setTimeout(() => $('connectDriveBtn').click(), 500));
     }
 
+    function currentFolder() {
+      return folderTrail[folderTrail.length - 1] || { id: 'root', name: 'My Drive' };
+    }
+
+    function renderCrumbs() {
+      const el = $('folderCrumbs');
+      el.innerHTML = '';
+      folderTrail.forEach((f, idx) => {
+        if (idx > 0) {
+          const sep = document.createElement('span');
+          sep.textContent = '›';
+          el.appendChild(sep);
+        }
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'crumb-btn' + (idx === folderTrail.length - 1 ? ' active' : '');
+        b.textContent = f.name;
+        b.addEventListener('click', () => {
+          folderTrail = folderTrail.slice(0, idx + 1);
+          localStorage.setItem(TRAIL_KEY, JSON.stringify(folderTrail));
+          loadDriveFolders();
+        });
+        el.appendChild(b);
+      });
+    }
+
     async function loadDriveFolders() {
-      $('quickStatus').textContent = 'Loading all your Google Drive folders...';
-      const q = encodeURIComponent("mimeType='application/vnd.google-apps.folder' and trashed=false");
-      const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,parents)&orderBy=modifiedTime%20desc&pageSize=200`, {
+      const cur = currentFolder();
+      renderCrumbs();
+      $('driveControls').hidden = false;
+      $('folderList').innerHTML = '<div class="folder-empty">Loading subfolders...</div>';
+      const q = encodeURIComponent(`'${cur.id}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+      const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&orderBy=name&pageSize=100`, {
         headers: { Authorization: `Bearer ${accessToken}` }
       });
       const data = await r.json();
       const files = data.files || [];
-      const byId = Object.fromEntries(files.map(f => [f.id, f]));
-      function fullPath(f) {
-        const parts = [f.name];
-        let cur = f;
-        let guard = 0;
-        while (cur.parents && cur.parents[0] && byId[cur.parents[0]] && guard < 4) {
-          cur = byId[cur.parents[0]];
-          parts.unshift(cur.name);
-          guard++;
-        }
-        return parts.join(' / ');
-      }
-      const sel = $('folderSelect');
-      sel.innerHTML = '<option value="root">My Drive (root)</option>';
-      files
-        .map(f => ({ id: f.id, label: fullPath(f) }))
-        .sort((a, b) => a.label.localeCompare(b.label))
-        .forEach(f => {
-          const opt = document.createElement('option');
-          opt.value = f.id; opt.textContent = f.label;
-          sel.appendChild(opt);
+      const list = $('folderList');
+      list.innerHTML = '';
+      if (files.length === 0) {
+        list.innerHTML = '<div class="folder-empty">No subfolders inside this folder — click Save Google Doc Here or create a subfolder.</div>';
+      } else {
+        files.forEach(f => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'folder-item';
+          btn.innerHTML = `<span>📁 ${f.name.replace(/</g, '&lt;')}</span><span style="opacity:0.45;">›</span>`;
+          btn.addEventListener('click', () => {
+            folderTrail.push({ id: f.id, name: f.name });
+            localStorage.setItem(TRAIL_KEY, JSON.stringify(folderTrail));
+            loadDriveFolders();
+          });
+          list.appendChild(btn);
         });
-      const saved = localStorage.getItem(FOLDER_KEY);
-      if (saved && [...sel.options].some(o => o.value === saved)) sel.value = saved;
-      $('driveControls').hidden = false;
-      $('quickStatus').textContent = `Connected! Loaded ${files.length} Drive folders — pick one and click Save.`;
+      }
+      const pathStr = folderTrail.map(x => x.name).join(' / ');
+      $('uploadDriveBtn').textContent = `Save into "${cur.name}"`;
+      $('quickStatus').textContent = `Current folder: ${pathStr}`;
     }
 
     $('connectDriveBtn').addEventListener('click', () => {
@@ -173,28 +214,27 @@
 
     $('newFolderBtn').addEventListener('click', async () => {
       if (!accessToken) return;
-      const name = prompt('New Google Drive folder name:', 'Pawsture Notes');
+      const cur = currentFolder();
+      const name = prompt(`New subfolder inside "${cur.name}":`, 'Pawsture Notes');
       if (!name || !name.trim()) return;
-      $('quickStatus').textContent = `Creating "${name.trim()}" in Google Drive...`;
+      $('quickStatus').textContent = `Creating "${name.trim()}"...`;
       const r = await fetch('https://www.googleapis.com/drive/v3/files?fields=id,name', {
         method: 'POST',
         headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.trim(), mimeType: 'application/vnd.google-apps.folder' })
+        body: JSON.stringify({ name: name.trim(), mimeType: 'application/vnd.google-apps.folder', parents: [cur.id] })
       });
       const f = await r.json();
       if (f.id) {
-        localStorage.setItem(FOLDER_KEY, f.id);
+        folderTrail.push({ id: f.id, name: f.name });
+        localStorage.setItem(TRAIL_KEY, JSON.stringify(folderTrail));
         await loadDriveFolders();
-        $('quickStatus').textContent = `Created & selected folder "${f.name}" ✓`;
       }
     });
-
-    $('folderSelect').addEventListener('change', (e) => localStorage.setItem(FOLDER_KEY, e.target.value));
 
     $('uploadDriveBtn').addEventListener('click', async () => {
       if (!accessToken) return;
       const title = $('docTitle').value.trim() || 'Study Notes';
-      const folderId = $('folderSelect').value || 'root';
+      const folderId = currentFolder().id;
       const htmlContent = `<!doctype html><html><head><meta charset="utf-8"></head><body>${$('docBody').innerHTML}</body></html>`;
 
       $('quickStatus').textContent = 'Checking folder for existing doc...';
