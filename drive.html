@@ -325,15 +325,23 @@
     const $ = (id) => document.getElementById(id);
     const TRAIL_KEY = 'pawsture_gdrive_trail';
     const TOKEN_KEY = 'pawsture_gdrive_token';
+    const REFRESH_KEY = 'pawsture_gdrive_refresh';
     const TOKEN_EXP_KEY = 'pawsture_gdrive_token_exp';
     const EMAIL_KEY = 'pawsture_gdrive_email';
     const appClientId = '787012926235-631vgc2ha1nb77ieu2vl16irjsq4berc.apps.googleusercontent.com';
+    let offlineReady = false;
     let accessToken = '';
+    let refreshToken = '';
     let selectedDocId = '';
     let folderTrail = [{ id: 'root', name: 'My Drive', resourceKey: '' }];
 
+    fetch('/api/drive-config').then(r => r.json()).then(d => {
+      if (d && d.offlineReady) offlineReady = true;
+    }).catch(() => {});
+
     // Restore cached Google Drive session if still valid!
     try {
+      refreshToken = localStorage.getItem(REFRESH_KEY) || '';
       const savedTok = localStorage.getItem(TOKEN_KEY) || '';
       const savedExp = Number(localStorage.getItem(TOKEN_EXP_KEY) || '0');
       if (savedTok && savedExp > Date.now() + 30000) {
@@ -589,11 +597,13 @@
       return (p >= 1024 && p <= 65535) ? p : 0;
     }
 
-    function sendTokenBackToApp(tok, expMs) {
+    function sendTokenBackToApp(tok, expMs, refTok = '') {
       const cbPort = getAppCallbackPort();
+      const rt = refTok || refreshToken || '';
+      const qs = `token=${encodeURIComponent(tok)}&exp=${encodeURIComponent(String(expMs || ''))}` + (rt ? `&refresh=${encodeURIComponent(rt)}` : '');
       const targetUrl = cbPort
-        ? `http://127.0.0.1:${cbPort}/callback?token=${encodeURIComponent(tok)}&exp=${encodeURIComponent(String(expMs || ''))}`
-        : `pawsture://drive?token=${encodeURIComponent(tok)}&exp=${encodeURIComponent(String(expMs || ''))}`;
+        ? `http://127.0.0.1:${cbPort}/callback?${qs}`
+        : `pawsture://drive?${qs}`;
       $('quickStatus').innerHTML = `Connected! Returning to Pawsture app... <a href="${targetUrl}">Click here if it doesn't return automatically</a>`;
       window.location.href = targetUrl;
     }
@@ -604,9 +614,62 @@
         return;
       }
       const savedEmail = localStorage.getItem(EMAIL_KEY) || '';
+      const scope = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.metadata.readonly';
+
+      if (offlineReady && google.accounts.oauth2.initCodeClient) {
+        const cc = google.accounts.oauth2.initCodeClient({
+          client_id: appClientId,
+          scope,
+          ux_mode: 'popup',
+          hint: savedEmail || undefined,
+          callback: async (resp) => {
+            if (!resp || resp.error || !resp.code) {
+              $('quickStatus').textContent = 'Google Drive sign-in cancelled.';
+              return;
+            }
+            $('quickStatus').textContent = 'Finalizing permanent Google Drive connection...';
+            try {
+              const tr = await fetch('/api/drive-token', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ code: resp.code })
+              });
+              const td = await tr.json();
+              if (!tr.ok || !td.access_token) {
+                $('quickStatus').textContent = `Could not finish sign-in: ${td.error || 'try again'}`;
+                return;
+              }
+              accessToken = td.access_token;
+              if (td.refresh_token) {
+                refreshToken = td.refresh_token;
+                localStorage.setItem(REFRESH_KEY, refreshToken);
+              }
+              const expMs = Date.now() + Math.max(300, Number(td.expires_in || 3500) - 60) * 1000;
+              localStorage.setItem(TOKEN_KEY, accessToken);
+              localStorage.setItem(TOKEN_EXP_KEY, String(expMs));
+              rememberUserEmail();
+              if (window.location.hash.includes('app=1')) {
+                sendTokenBackToApp(accessToken, expMs, refreshToken);
+                return;
+              }
+              await loadDriveFolders();
+            } catch {
+              $('quickStatus').textContent = 'Network error completing sign-in — try again.';
+            }
+          },
+          error_callback: (err) => {
+            $('quickStatus').textContent = err && err.type === 'popup_failed_to_open'
+              ? 'Popup blocked by browser — allow pop-ups for this site and click Connect Google Drive again.'
+              : 'Google Drive sign-in was closed or failed. Click Connect Google Drive to try again.';
+          }
+        });
+        cc.requestCode();
+        return;
+      }
+
       const tc = google.accounts.oauth2.initTokenClient({
         client_id: appClientId,
-        scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.metadata.readonly',
+        scope,
         hint: savedEmail || undefined,
         callback: async (resp) => {
           if (resp.error) { $('quickStatus').textContent = 'Google Drive sign-in cancelled.'; return; }
@@ -627,7 +690,6 @@
             : 'Google Drive sign-in was closed or failed. Click Connect Google Drive to try again.';
         }
       });
-      // Use silent prompt '' if user already consented before (avoids repeating consent screen!)
       tc.requestAccessToken({ prompt: savedEmail ? '' : 'select_account' });
     });
 
