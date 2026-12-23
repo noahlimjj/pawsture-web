@@ -582,6 +582,22 @@
       } catch {}
     }
 
+    function getAppCallbackPort() {
+      const m = window.location.hash.match(/(?:^|[#&])cb=(\d{4,5})(?:&|$)/);
+      if (!m) return 0;
+      const p = Number(m[1]);
+      return (p >= 1024 && p <= 65535) ? p : 0;
+    }
+
+    function sendTokenBackToApp(tok, expMs) {
+      const cbPort = getAppCallbackPort();
+      const targetUrl = cbPort
+        ? `http://127.0.0.1:${cbPort}/callback?token=${encodeURIComponent(tok)}&exp=${encodeURIComponent(String(expMs || ''))}`
+        : `pawsture://drive?token=${encodeURIComponent(tok)}&exp=${encodeURIComponent(String(expMs || ''))}`;
+      $('quickStatus').innerHTML = `Connected! Returning to Pawsture app... <a href="${targetUrl}">Click here if it doesn't return automatically</a>`;
+      window.location.href = targetUrl;
+    }
+
     $('connectDriveBtn').addEventListener('click', () => {
       if (!window.google?.accounts?.oauth2) {
         $('quickStatus').textContent = 'Google sign-in is loading — try clicking again in a second.';
@@ -600,9 +616,7 @@
           localStorage.setItem(TOKEN_EXP_KEY, String(expMs));
           rememberUserEmail();
           if (window.location.hash.includes('app=1')) {
-            $('quickStatus').textContent = 'Connected! Returning to Pawsture app...';
-            window.location.href = `pawsture://drive?token=${encodeURIComponent(accessToken)}&exp=${expMs}`;
-            setTimeout(() => { window.close(); }, 1200);
+            sendTokenBackToApp(accessToken, expMs);
             return;
           }
           await loadDriveFolders();
@@ -776,13 +790,25 @@
       $('quickStatus').textContent = `Downloaded ${title}.doc ✓`;
     });
 
-    // If we already have a valid cached token, auto-connect immediately (zero sign-in clicks!)
+    // If we already have a valid cached token, verify it before handing off to Pawsture app (prevents 401 redirect loops!)
     if (accessToken) {
       if (window.location.hash.includes('app=1')) {
-        const expMs = localStorage.getItem(TOKEN_EXP_KEY) || '';
-        $('quickStatus').textContent = 'Already signed in! Returning to Pawsture app...';
-        window.location.href = `pawsture://drive?token=${encodeURIComponent(accessToken)}&exp=${expMs}`;
-        setTimeout(() => { window.close(); }, 1000);
+        (async () => {
+          try {
+            const vr = await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', {
+              headers: { Authorization: `Bearer ${accessToken}` }
+            });
+            if (vr.ok) {
+              const expMs = localStorage.getItem(TOKEN_EXP_KEY) || '';
+              sendTokenBackToApp(accessToken, expMs);
+              return;
+            }
+          } catch {}
+          accessToken = '';
+          localStorage.removeItem(TOKEN_KEY);
+          localStorage.removeItem(TOKEN_EXP_KEY);
+          $('quickStatus').textContent = 'Session expired — click "Connect Google Drive" above once to reconnect.';
+        })();
       } else {
         loadDriveFolders();
       }
