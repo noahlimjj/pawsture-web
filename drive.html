@@ -105,7 +105,8 @@
     }
     .editor:focus { border-color: var(--rose); background: #fff; }
     .editor ul { margin: 4px 0 4px 20px; padding: 0; }
-    .editor:empty::before { content: "Write or paste your study notes here (type '- ' for bullets)..."; color: #b9a7a7; }
+    .editor img { max-width: 100%; height: auto; border-radius: 10px; border: 1px solid #ece0dd; margin: 8px 0; display: block; }
+    .editor:empty::before { content: "Write or paste your study notes or photos here (type '- ' for bullets)..."; color: #b9a7a7; }
 
     .secondary-bar {
       display: flex;
@@ -272,6 +273,8 @@
         <button class="tbtn" id="bItalic" type="button" title="Italic (⌘I)"><i>I</i></button>
         <button class="tbtn" id="bUnder" type="button" title="Underline (⌘U)"><u>U</u></button>
         <button class="tbtn" id="bList" type="button" title="Bullet list">• List</button>
+        <button class="tbtn" id="bPhoto" type="button" title="Insert photo (or paste / drag &amp; drop)">Photo</button>
+        <input id="webPhotoInput" type="file" accept="image/*" hidden>
         <span class="word-count" id="wordCount">0 words</span>
       </div>
       <div class="editor" id="docBody" contenteditable="true"></div>
@@ -360,6 +363,46 @@
     $('bItalic').addEventListener('mousedown', (e) => { e.preventDefault(); fmt('italic'); });
     $('bUnder').addEventListener('mousedown', (e) => { e.preventDefault(); fmt('underline'); });
     $('bList').addEventListener('mousedown', (e) => { e.preventDefault(); fmt('insertUnorderedList'); });
+
+    function insertWebPhoto(file) {
+      if (!file || !file.type || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 720;
+          let w = img.width, h = img.height;
+          if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          const el = document.createElement('img');
+          el.src = canvas.toDataURL('image/jpeg', 0.82);
+          el.alt = file.name || 'Photo';
+          const wrap = document.createElement('div');
+          wrap.appendChild(el);
+          $('docBody').appendChild(wrap);
+          updateWordCount();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+    $('bPhoto').addEventListener('click', () => { $('webPhotoInput').value = ''; $('webPhotoInput').click(); });
+    $('webPhotoInput').addEventListener('change', (e) => { if (e.target.files?.[0]) insertWebPhoto(e.target.files[0]); });
+    $('docBody').addEventListener('paste', (e) => {
+      for (const item of (e.clipboardData?.items || [])) {
+        if (item.type?.startsWith('image/')) { e.preventDefault(); insertWebPhoto(item.getAsFile()); return; }
+      }
+    });
+    $('docBody').addEventListener('dragover', (e) => e.preventDefault());
+    $('docBody').addEventListener('drop', (e) => {
+      for (const f of (e.dataTransfer?.files || [])) {
+        if (f.type?.startsWith('image/')) { e.preventDefault(); insertWebPhoto(f); return; }
+      }
+    });
 
     $('docBody').addEventListener('keydown', (e) => {
       const mod = e.metaKey || e.ctrlKey;
