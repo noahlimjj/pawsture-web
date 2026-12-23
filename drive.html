@@ -722,8 +722,12 @@
             const tmpNew = document.createElement('div'); tmpNew.innerHTML = $('docBody').innerHTML;
             const oldWords = (tmpOld.textContent || '').toLowerCase().match(/\w{2,}/g) || [];
             const newSet = new Set((tmpNew.textContent || '').toLowerCase().match(/\w{2,}/g) || []);
-            const overlap = oldWords.length ? (oldWords.filter(w => newSet.has(w)).length / oldWords.length) : 1;
-            if (oldWords.length > 0 && newSet.size > 0 && overlap < 0.45) {
+            const oldHasImg = /<img\b/i.test(oldBody);
+            const newHasImg = /<img\b/i.test($('docBody').innerHTML);
+            const oldHasContent = oldWords.length > 0 || oldHasImg;
+            const newHasContent = newSet.size > 0 || newHasImg;
+            const overlap = oldWords.length ? (oldWords.filter(w => newSet.has(w)).length / oldWords.length) : (oldHasImg ? 0 : 1);
+            if (oldHasContent && newHasContent && (overlap < 0.45 || (newHasImg && newSet.size === 0))) {
               const stamp = new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
               mergedHtml = `<!doctype html><html><head><meta charset="utf-8">${oldStyle}</head><body>${oldBody}<hr><p style="color:#8a7b7b;font-size:10pt;"><i>Added ${stamp}</i></p>${$('docBody').innerHTML}</body></html>`;
               actionWord = 'Appended to';
