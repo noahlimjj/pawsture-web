@@ -324,10 +324,22 @@
   <script>
     const $ = (id) => document.getElementById(id);
     const TRAIL_KEY = 'pawsture_gdrive_trail';
+    const TOKEN_KEY = 'pawsture_gdrive_token';
+    const TOKEN_EXP_KEY = 'pawsture_gdrive_token_exp';
+    const EMAIL_KEY = 'pawsture_gdrive_email';
     const appClientId = '787012926235-631vgc2ha1nb77ieu2vl16irjsq4berc.apps.googleusercontent.com';
     let accessToken = '';
     let selectedDocId = '';
     let folderTrail = [{ id: 'root', name: 'My Drive', resourceKey: '' }];
+
+    // Restore cached Google Drive session if still valid!
+    try {
+      const savedTok = localStorage.getItem(TOKEN_KEY) || '';
+      const savedExp = Number(localStorage.getItem(TOKEN_EXP_KEY) || '0');
+      if (savedTok && savedExp > Date.now() + 30000) {
+        accessToken = savedTok;
+      }
+    } catch {}
 
     try {
       const savedTrail = JSON.parse(localStorage.getItem(TRAIL_KEY) || 'null');
@@ -508,6 +520,16 @@
       const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,mimeType,resourceKey)&orderBy=folder,name&pageSize=100&supportsAllDrives=true&includeItemsFromAllDrives=true`, {
         headers: driveHeaders()
       });
+      if (r.status === 401) {
+        accessToken = '';
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(TOKEN_EXP_KEY);
+        $('driveControls').hidden = true;
+        $('connectDriveBtn').hidden = false;
+        $('connBadge').textContent = 'Reconnect';
+        $('quickStatus').textContent = 'Session expired — click Connect Google Drive once to refresh.';
+        return;
+      }
       const data = await r.json();
       const items = data.files || [];
       const folders = items.filter(f => f.mimeType === 'application/vnd.google-apps.folder');
@@ -552,20 +574,34 @@
       $('quickStatus').textContent = '';
     }
 
+    async function rememberUserEmail() {
+      try {
+        const r = await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', { headers: driveHeaders() });
+        const d = await r.json();
+        if (d?.user?.emailAddress) localStorage.setItem(EMAIL_KEY, d.user.emailAddress);
+      } catch {}
+    }
+
     $('connectDriveBtn').addEventListener('click', () => {
       if (!window.google?.accounts?.oauth2) {
         $('quickStatus').textContent = 'Google sign-in is loading — try clicking again in a second.';
         return;
       }
+      const savedEmail = localStorage.getItem(EMAIL_KEY) || '';
       const tc = google.accounts.oauth2.initTokenClient({
         client_id: appClientId,
         scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive.metadata.readonly',
+        hint: savedEmail || undefined,
         callback: async (resp) => {
           if (resp.error) { $('quickStatus').textContent = 'Google Drive sign-in cancelled.'; return; }
           accessToken = resp.access_token;
+          const expMs = Date.now() + Math.max(300, Number(resp.expires_in || 3500) - 60) * 1000;
+          localStorage.setItem(TOKEN_KEY, accessToken);
+          localStorage.setItem(TOKEN_EXP_KEY, String(expMs));
+          rememberUserEmail();
           if (window.location.hash.includes('app=1')) {
             $('quickStatus').textContent = 'Connected! Returning to Pawsture app...';
-            window.location.href = `pawsture://drive?token=${encodeURIComponent(accessToken)}`;
+            window.location.href = `pawsture://drive?token=${encodeURIComponent(accessToken)}&exp=${expMs}`;
             setTimeout(() => { window.close(); }, 1200);
             return;
           }
@@ -577,7 +613,8 @@
             : 'Google Drive sign-in was closed or failed. Click Connect Google Drive to try again.';
         }
       });
-      tc.requestAccessToken({ prompt: 'consent' });
+      // Use silent prompt '' if user already consented before (avoids repeating consent screen!)
+      tc.requestAccessToken({ prompt: savedEmail ? '' : 'select_account' });
     });
 
     $('sharedBtn').addEventListener('click', () => {
@@ -739,9 +776,17 @@
       $('quickStatus').textContent = `Downloaded ${title}.doc ✓`;
     });
 
-    // Do NOT auto-open popup inside setTimeout (browsers block non-user-gesture popups!).
-    // Instead prompt the user to click the button directly.
-    if (window.location.hash.includes('connect=1')) {
+    // If we already have a valid cached token, auto-connect immediately (zero sign-in clicks!)
+    if (accessToken) {
+      if (window.location.hash.includes('app=1')) {
+        const expMs = localStorage.getItem(TOKEN_EXP_KEY) || '';
+        $('quickStatus').textContent = 'Already signed in! Returning to Pawsture app...';
+        window.location.href = `pawsture://drive?token=${encodeURIComponent(accessToken)}&exp=${expMs}`;
+        setTimeout(() => { window.close(); }, 1000);
+      } else {
+        loadDriveFolders();
+      }
+    } else if (window.location.hash.includes('connect=1')) {
       $('quickStatus').textContent = 'Click "Connect Google Drive" above to sign in.';
     }
   </script>
