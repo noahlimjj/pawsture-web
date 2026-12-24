@@ -1,6 +1,6 @@
 {
   "version": "1.2.0",
   "notes": "Top 10 cat & dog breeds, realistic curled-up sleeping animation, 25m Pomodoro default, gentle raindrop ambience, and permanent Google Drive sync.",
-  "macUrl": "https://pawstureapp.vercel.app/downloads/Pawsture-Mac.zip",
+  "macUrl": "https://pawstureapp.vercel.app/downloads/Pawsture-Mac.dmg",
   "winUrl": "https://github.com/noahlimjj/pawsture-windows/releases/latest/download/Pawsture-Windows.zip"
 }
